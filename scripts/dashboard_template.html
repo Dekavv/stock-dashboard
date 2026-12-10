@@ -75,6 +75,7 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
 .lv3 .mine-lv{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--acc)}
 .lv3 .in{background:var(--hl)}
 .rets{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.rc{cursor:pointer;border:1px solid transparent} .rc:hover{border-color:var(--acc)} .rc.on{border-color:var(--acc);background:var(--acc2)!important}
 .rets div,.stats div{background:var(--card2);border-radius:9px;padding:8px 10px} .rets b,.stats b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
 .sigs{list-style:none;padding:0;margin:6px 0 0} .sigs li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -256,7 +257,8 @@ async function getInfo(sym){if(infoCache[sym])return infoCache[sym];
 const pc=v=>v==null?'–':(v>0?'+':'')+v.toLocaleString('es-ES',{maximumFractionDigits:1})+'%';
 const cls=v=>v==null?'':v>0?'up':v<0?'down':'';
 const LV=[['aceptable','Aceptable','#60a5fa'],['muy_bueno','Muy bueno','#a78bfa'],['excelente','Excelente','#34d399']];
-const RANGES=[['7d','7 días'],['1m','1 mes'],['6m','6 meses'],['1y','1 año'],['5y','5 años'],['max','Total']];
+const RANGES=[['7d','7 días'],['1m','1 mes'],['3m','3 meses'],['6m','6 meses'],['1y','1 año'],['3y','3 años'],['5y','5 años'],['max','Total']];
+const RET2R={'1 mes':'1m','3 meses':'3m','6 meses':'6m','1 año':'1y','3 años':'3y','5 años':'5y'};
 function drawChart(pts,el,sug,rk){
  const W=Math.max(el.clientWidth,320),Hh=230,L=52,R=12,T=14,B=26,ys=pts.map(p=>p[1]);
  let mn=Math.min(...ys),mx=Math.max(...ys);if(sug&&!['7d','1m'].includes(rk)){mn=Math.min(mn,...LV.map(l=>sug[l[0]]))}
@@ -269,7 +271,7 @@ function drawChart(pts,el,sug,rk){
  const lab=t=>{const d=new Date(t*1000);
   if(span<=9*day)return d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
   if(span<=70*day)return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'});
-  if(span<=800*day)return d.toLocaleDateString('es-ES',{month:'short',year:'2-digit'});
+  if(span<=1500*day)return d.toLocaleDateString('es-ES',{month:'short',year:'2-digit'});
   return String(d.getFullYear())};
  const full=t=>{const d=new Date(t*1000);return span<=40*day?d.toLocaleString('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):
   d.toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})};
@@ -308,7 +310,7 @@ async function openInfo(sym){document.getElementById('iName').textContent=sym;do
   document.getElementById('iSym').textContent=sym+' · '+fmt(j.price)+' '+(j.currency||'');
   const [v,g,bd]=j.verdict;b.className='badge '+v;
   b.textContent={good:'Buena pinta para comprar en caída',bad:'Señales en contra',mixed:'Señales mixtas'}[v]+' · '+g+' a favor, '+bd+' en contra';
-  const R=Object.entries(j.returns).map(([k,v])=>'<div><span class="sub">'+k+'</span><b class="'+cls(v)+'">'+pc(v)+'</b></div>').join('');
+  const R=Object.entries(j.returns).map(([k,v])=>'<div class="rc" data-r="'+(RET2R[k]||'')+'" title="Ver en el gráfico"><span class="sub">'+k+'</span><b class="'+cls(v)+'">'+pc(v)+'</b></div>').join('');
   const S=[['Máx. 52 sem.',fmt(j.high_52w),pc(j.from_high_52w)+' desde ahí'],['Mín. 52 sem.',fmt(j.low_52w),''],
    ['Máx. caída 5 años',pc(j.max_drawdown_5y),'peor racha'],['Media anual 5 años',pc(j.cagr_5y),j.years+' años de datos'],
    ['Volatilidad',j.volatility.toFixed(0)+'%','anual'],['RSI 14',j.rsi==null?'–':j.rsi.toFixed(0),'<30 sobreventa · >70 sobrecompra'],
@@ -335,8 +337,11 @@ async function openInfo(sym){document.getElementById('iName').textContent=sym;do
    '<div class="lbl">¿Es buen momento para comprar en caída?</div><ul class="sigs">'+G+'</ul>';
   document.querySelectorAll('#iBody .sigs li span:last-child').forEach((el,i)=>el.textContent=j.signals[i][1]);
   const ch=document.getElementById('iChart');const C=j.charts||{'1y':j.chart_1y,'5y':j.chart_5y};drawChart(C['1y'],ch,j.suggested,'1y');
-  document.querySelectorAll('#iBody .seg button').forEach(bt=>bt.onclick=()=>{document.querySelectorAll('#iBody .seg button').forEach(x=>x.classList.remove('on'));
-   bt.classList.add('on');drawChart(C[bt.dataset.r],ch,j.suggested,bt.dataset.r)});
+  const setR=r=>{if(!C[r])return;document.querySelectorAll('#iBody .seg button').forEach(x=>x.classList.toggle('on',x.dataset.r===r));
+   document.querySelectorAll('#iBody .rc').forEach(x=>x.classList.toggle('on',x.dataset.r===r));drawChart(C[r],ch,j.suggested,r)};
+  document.querySelectorAll('#iBody .seg button').forEach(bt=>bt.onclick=()=>setR(bt.dataset.r));
+  document.querySelectorAll('#iBody .rc').forEach(c=>c.onclick=()=>{setR(c.dataset.r);ch.scrollIntoView({behavior:'smooth',block:'center'})});
+  setR('1y');
   const tr=document.querySelector('#t tbody tr[data-sym="'+sym+'"]');const f=document.getElementById('iFollow');
   f.textContent=tr?'🔔 Gestionar alertas':'+ Añadir a mi lista';f.disabled=false;
   f.onclick=async()=>{if(tr){info.close();openDlg(tr.querySelector('.btn-ic'));return}

@@ -119,7 +119,8 @@ def thin(pts, n=180):
 
 def charts(sym, d, w):
     """Price series per range: 7 días and 1 mes hourly, 6 meses and 1 año daily, 5 años weekly, total monthly."""
-    out = {"6m": thin(d[-126:], 260), "1y": thin(d, 260), "5y": thin(w, 260)}
+    out = {"3m": thin(d[-63:], 260), "6m": thin(d[-126:], 260), "1y": thin(d, 260),
+           "3y": thin(w[-156:], 260), "5y": thin(w, 260)}
     try:
         _, h = chart(sym, "1mo", "60m")
         if h:
