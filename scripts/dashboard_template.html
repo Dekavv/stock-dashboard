@@ -157,7 +157,7 @@ Muy bueno: el 15% (y como mucho un 5% por debajo de la media de 200 días). Exce
   <div class="co" style="font-size:17px"><span id="iName"></span><span id="iBadge" class="badge"></span></div>
   <div class="sub" id="iSym"></div></div>
  <div class="db" id="iBody"></div>
- <div class="df"><span class="sub" style="align-self:center">Resumen del precio histórico; no es asesoramiento financiero.</span><span style="flex:1"></span>
+ <div class="df"><span class="sub" style="align-self:center">Resumen del precio y la valoración; no es asesoramiento financiero.</span><span style="flex:1"></span>
   <button class="btn" onclick="info.close()">Cerrar</button><button class="btn pri" id="iFollow">Crear alerta</button></div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -314,6 +314,13 @@ async function openInfo(sym){document.getElementById('iName').textContent=sym;do
    ['Volatilidad',j.volatility.toFixed(0)+'%','anual'],['RSI 14',j.rsi==null?'–':j.rsi.toFixed(0),'<30 sobreventa · >70 sobrecompra'],
    ['Media 50 días',fmt(j.sma50),pc((j.price/j.sma50-1)*100)+' el precio'],['Media 200 días',fmt(j.sma200),pc((j.price/j.sma200-1)*100)+' el precio']]
    .map(([a,b,c])=>'<div><span class="sub">'+a+'</span><b>'+b+'</b><span class="sub">'+c+'</span></div>').join('');
+  const V=j.valuation||{},n2=v=>v==null?'–':v.toLocaleString('es-ES',{maximumFractionDigits:2}),pct0=v=>v==null?'–':(v*100).toLocaleString('es-ES',{maximumFractionDigits:1})+'%';
+  const VS=[['PER',n2(V.pe),V.pe==null?(V.eps!=null&&V.eps<=0?'pierde dinero':'sin dato'):V.pe<=15?'barata (≤15)':V.pe<=25?'razonable (15–25)':V.pe<=40?'exigente (25–40)':'cara (>40)'],
+   ['PER futuro',n2(V.forward_pe),'con el beneficio esperado'],['PEG',n2(V.peg),'<1 barata para lo que crece · >2 cara'],
+   ['Precio / valor contable',n2(V.pb),''],['Margen de beneficio',pct0(V.margin),''],['Crecimiento de ingresos',V.revenue_growth==null?'–':pc(V.revenue_growth*100),'último año'],
+   ['Deuda / patrimonio',V.debt_equity==null?'–':n2(V.debt_equity)+'%',''],
+   ['Objetivo analistas',V.target==null?'–':fmt(V.target),V.target==null?'':pc((V.target/j.price-1)*100)+' · '+(V.analysts||'?')+' analistas']]
+   .map(([a,b,c])=>'<div><span class="sub">'+a+'</span><b>'+b+'</b><span class="sub">'+c+'</span></div>').join('');
   const G=j.signals.map(([k,t])=>'<li class="'+k+'"><span class="i">'+({good:'✓',bad:'✗',info:'•'}[k])+'</span><span></span></li>').join('');
   document.getElementById('iBody').innerHTML='<div class="seg">'+RANGES.filter(r=>j.charts&&j.charts[r[0]]).map(r=>'<button data-r="'+r[0]+'"'+(r[0]==='1y'?' class="on"':'')+'>'+r[1]+'</button>').join('')+'</div>'+
    '<div class="lbl" style="margin-top:4px">Evolución del precio</div><div id="iChart"></div>'+
@@ -324,6 +331,7 @@ async function openInfo(sym){document.getElementById('iName').textContent=sym;do
      (my[k]!=null?'<span class="mine-lv">🔔 tuya '+fmt(my[k])+'</span>':'')+'</div>'}).join('')+'</div>':'')+
    '<div class="lbl">Rentabilidad</div><div class="rets">'+R+'</div>'+
    '<div class="lbl">Cómo está ahora</div><div class="stats">'+S+'</div>'+
+   (V&&Object.keys(V).length?'<div class="lbl">Valoración (Yahoo Finance)</div><div class="stats">'+VS+'</div>':'')+
    '<div class="lbl">¿Es buen momento para comprar en caída?</div><ul class="sigs">'+G+'</ul>';
   document.querySelectorAll('#iBody .sigs li span:last-child').forEach((el,i)=>el.textContent=j.signals[i][1]);
   const ch=document.getElementById('iChart');const C=j.charts||{'1y':j.chart_1y,'5y':j.chart_5y};drawChart(C['1y'],ch,j.suggested,'1y');

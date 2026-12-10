@@ -6,6 +6,7 @@ Not advice: a summary of the price history.
 
 Usage: python scripts/company_info.py TICKER   (prints JSON)
 """
+import http.cookiejar
 import json
 import math
 import sys
@@ -22,6 +23,49 @@ def chart(sym, rng, interval):
         res = json.load(r)["chart"]["result"][0]
     pts = [(t, c) for t, c in zip(res.get("timestamp", []), res["indicators"]["quote"][0]["close"]) if c is not None]
     return res["meta"], pts
+
+
+BROWSER_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                            "Chrome/131.0 Safari/537.36"}
+_SESSION = {"opener": None, "crumb": None}
+
+
+def _yahoo_session(reset=False):
+    """Yahoo's quoteSummary needs a cookie and a 'crumb' token; no account or personal data."""
+    if _SESSION["crumb"] and not reset:
+        return _SESSION["opener"], _SESSION["crumb"]
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    op.addheaders = list(BROWSER_UA.items())
+    try:
+        op.open("https://fc.yahoo.com", timeout=10).read()
+    except Exception:
+        pass  # answers 404 but still sets the cookie
+    crumb = op.open("https://query2.finance.yahoo.com/v1/test/getcrumb", timeout=10).read().decode().strip()
+    _SESSION.update(opener=op, crumb=crumb)
+    return op, crumb
+
+
+def valuation(sym):
+    """PER, forward PER, PEG, price/book, margins, growth, debt and analyst target. {} when not available."""
+    for attempt in (0, 1):
+        try:
+            op, crumb = _yahoo_session(reset=attempt == 1)
+            url = ("https://query2.finance.yahoo.com/v10/finance/quoteSummary/%s?modules=summaryDetail,"
+                   "defaultKeyStatistics,financialData&crumb=%s" % (urllib.parse.quote(sym), urllib.parse.quote(crumb)))
+            d = json.load(op.open(url, timeout=15))["quoteSummary"]["result"][0]
+            break
+        except Exception:
+            d = None
+    if not d:
+        return {}
+    sd, ks, fd = d.get("summaryDetail", {}), d.get("defaultKeyStatistics", {}), d.get("financialData", {})
+    g = lambda o, k: (o.get(k) or {}).get("raw") if isinstance(o.get(k), dict) else None  # noqa: E731
+    v = {"pe": g(sd, "trailingPE"), "forward_pe": g(sd, "forwardPE") or g(ks, "forwardPE"), "peg": g(ks, "pegRatio"),
+         "pb": g(ks, "priceToBook"), "margin": g(fd, "profitMargins"), "revenue_growth": g(fd, "revenueGrowth"),
+         "earnings_growth": g(fd, "earningsGrowth"), "debt_equity": g(fd, "debtToEquity"),
+         "target": g(fd, "targetMeanPrice"), "analysts": g(fd, "numberOfAnalystOpinions"),
+         "recommendation": fd.get("recommendationKey"), "eps": g(ks, "trailingEps")}
+    return {k: x for k, x in v.items() if x is not None}
 
 
 def search(q, n=8):
@@ -115,6 +159,7 @@ def info(sym):
         "chart_1y": thin(d, 260), "chart_5y": thin(w, 260),
     }
     i["charts"] = charts(sym, d, w)
+    i["valuation"] = valuation(sym)
     i["signals"] = signals(i)
     good = sum(1 for k, _ in i["signals"] if k == "good")
     bad = sum(1 for k, _ in i["signals"] if k == "bad")
@@ -158,9 +203,54 @@ def signals(i):
         s.append(("good", "Poco volátil (%.0f%% anual): comportamiento estable." % i["volatility"]))
     if i["max_drawdown_5y"] <= -60:
         s.append(("bad", "En estos años llegó a caer un %.0f%% desde máximos." % -i["max_drawdown_5y"]))
+    s.extend(valuation_signals(i))
     m = i["returns"].get("1 mes")
     if m is not None and m <= -15:
         s.append(("info", "Ha caído un %.0f%% en el último mes: revisa las noticias antes de decidir." % -m))
+    return s
+
+
+def valuation_signals(i):
+    v, s = i.get("valuation") or {}, []
+    if not v:
+        return s
+    pe, fpe = v.get("pe"), v.get("forward_pe")
+    if pe is None and v.get("eps") is not None and v["eps"] <= 0:
+        s.append(("bad", "Pierde dinero (beneficio por acción negativo): el PER no se puede calcular."))
+    elif pe is not None:
+        if pe <= 15:
+            s.append(("good", "PER %.1f: barata respecto a lo que gana (15 o menos)." % pe))
+        elif pe <= 25:
+            s.append(("info", "PER %.1f: valoración razonable (15–25)." % pe))
+        elif pe <= 40:
+            s.append(("bad", "PER %.1f: valoración exigente (25–40), el mercado espera mucho crecimiento." % pe))
+        else:
+            s.append(("bad", "PER %.1f: muy cara respecto a lo que gana hoy (más de 40)." % pe))
+    if pe and fpe and fpe < pe * 0.85:
+        s.append(("good", "PER futuro %.1f por debajo del actual: los analistas esperan que el beneficio crezca." % fpe))
+    elif pe and fpe and fpe > pe * 1.1:
+        s.append(("bad", "PER futuro %.1f por encima del actual: se espera que el beneficio baje." % fpe))
+    peg = v.get("peg")
+    if peg is not None and peg > 0:
+        if peg < 1:
+            s.append(("good", "PEG %.2f: el precio es bajo para lo que crece (menos de 1)." % peg))
+        elif peg > 2:
+            s.append(("bad", "PEG %.2f: el precio es alto para lo que crece (más de 2)." % peg))
+    rg = v.get("revenue_growth")
+    if rg is not None:
+        if rg >= 0.10:
+            s.append(("good", "Ingresos creciendo un %.0f%% al año." % (rg * 100)))
+        elif rg < 0:
+            s.append(("bad", "Ingresos cayendo un %.0f%% al año." % (-rg * 100)))
+    if v.get("margin") is not None and v["margin"] < 0:
+        s.append(("bad", "Margen de beneficio negativo (%.0f%%)." % (v["margin"] * 100)))
+    if v.get("debt_equity") is not None and v["debt_equity"] > 200:
+        s.append(("bad", "Mucha deuda: %.0f%% de su patrimonio." % v["debt_equity"]))
+    t = v.get("target")
+    if t and i.get("price"):
+        up = (t / i["price"] - 1) * 100
+        s.append(("info", "Precio objetivo medio de %s analistas: %.2f (%+.0f%% desde el actual)." % (
+            int(v.get("analysts") or 0) or "los", t, up)))
     return s
 
 
