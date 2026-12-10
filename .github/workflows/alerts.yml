@@ -45,7 +45,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: grep '^ALERT' out.txt | python scripts/notify.py --title "🔔 Price alert"
+        run: grep '^ALERT' out.txt | python scripts/format_alerts.py | python scripts/notify.py
       - name: Keep the schedule alive (GitHub disables it after 60 days without commits)
         if: always()
         env:
