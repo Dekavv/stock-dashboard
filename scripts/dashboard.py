@@ -100,7 +100,7 @@ def company_rows(companies, levels):
         warn = "" if lv["reliable"] else (" <span class='warn' title='Solo %d días de historial: niveles poco fiables'>"
                                           "⚠</span>" % lv["days"])
         rows.append(
-            "<tr data-alert='%s' data-sym='%s' data-name='%s' data-price='%s' data-alerts='%s' data-sug='%s'>"
+            "<tr data-alert='%s' data-sym='%s' data-name='%s' data-price='%s' data-alerts='%s' data-sug='%s' data-my='%s'>"
             "<td><div class='co link' onclick='openInfo(this.closest(\"tr\").dataset.sym)' "
             "title='Ver historial y situación'>%s%s</div><div class='sub'>%s</div></td>"
             "<td class='num' data-v='%s'><b>%s</b></td>%s%s%s"
@@ -108,7 +108,7 @@ def company_rows(companies, levels):
             "<td data-v='%s'><div class='alerts'>%s<button class='btn-ic live-only' onclick='openDlg(this)' "
             "title='Gestionar alertas'>%s</button></div></td>"
             "<td class='center' data-v='%s' title='%s'>%s</td></tr>" % (
-                state, esc(sym), esc(c["name"]), p, esc(json.dumps(alerts)), esc(json.dumps(sug)),
+                state, esc(sym), esc(c["name"]), p, esc(json.dumps(alerts)), esc(json.dumps(sug)), esc(json.dumps(c.get("my_levels", {}))),
                 esc(c["name"]), warn, esc(sym), p, money(p),
                 signed(lv["change"], money_fmt=True), signed(lv["change_pct"], "%"), signed(lv["month_pct"], "%"),
                 lv["from_high_pct"], lv["from_high_pct"], esc(sort_date(c.get("earnings"))),

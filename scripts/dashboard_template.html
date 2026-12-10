@@ -72,6 +72,7 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
 .tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;box-shadow:0 6px 20px #0004;display:flex;flex-direction:column;white-space:nowrap;font-size:13px} .chart text{font-size:10px;fill:var(--mut)}
 .lv3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
 .lv3 div{background:var(--card2);border-radius:9px;padding:8px 10px;border-left:3px solid var(--lc)} .lv3 b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.lv3 .mine-lv{display:block;margin-top:4px;font-size:12px;font-weight:600;color:var(--acc)}
 .lv3 .in{background:var(--hl)}
 .rets{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
 .rets div,.stats div{background:var(--card2);border-radius:9px;padding:8px 10px} .rets b,.stats b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
@@ -296,6 +297,7 @@ function drawChart(pts,el,sug,rk){
   tip.innerHTML='<b>'+fmt(p[1])+'</b><span class="sub">'+full(p[0])+'</span><span class="sub">'+(bi===pts.length-1?'último precio':'desde entonces: <b class="'+cls(ch)+'">'+pc(ch)+'</b>')+'</span>';
   tip.style.display='';const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(xx-tw/2,0),W-tw)+'px';tip.style.top=Math.max(yy-62,0)+'px'};
  svg.querySelector('rect').onmouseleave=()=>{hv.style.display='none';tip.style.display='none'}}
+let my={};
 async function openInfo(sym){document.getElementById('iName').textContent=sym;document.getElementById('iSym').textContent='';
  const b=document.getElementById('iBadge');b.textContent='';b.className='badge';
  document.getElementById('iBody').innerHTML='<div class="loading">Cargando historial…</div>';
@@ -315,9 +317,11 @@ async function openInfo(sym){document.getElementById('iName').textContent=sym;do
   const G=j.signals.map(([k,t])=>'<li class="'+k+'"><span class="i">'+({good:'✓',bad:'✗',info:'•'}[k])+'</span><span></span></li>').join('');
   document.getElementById('iBody').innerHTML='<div class="seg">'+RANGES.filter(r=>j.charts&&j.charts[r[0]]).map(r=>'<button data-r="'+r[0]+'"'+(r[0]==='1y'?' class="on"':'')+'>'+r[1]+'</button>').join('')+'</div>'+
    '<div class="lbl" style="margin-top:4px">Evolución del precio</div><div id="iChart"></div>'+
+   ((trr=>{my=trr?JSON.parse(trr.dataset.my||'{}'):{}})(document.querySelector('#t tbody tr[data-sym="'+sym+'"]')),'')+
    (j.suggested?'<div class="lbl">Precios sugeridos para comprar (mismo cálculo que en la tabla; líneas discontinuas en el gráfico)</div><div class="lv3">'+
     LV.map(([k,l,c])=>{const v=j.suggested[k],d=(v/j.price-1)*100;return '<div style="--lc:'+c+'" class="'+(j.price<=v?'in':'')+'"><span class="sub">'+l+'</span><b>'+fmt(v)+'</b><span class="sub">'+
-     (j.price<=v?'✓ el precio ya está en esta zona':pc(d)+' desde el precio actual')+'</span></div>'}).join('')+'</div>':'')+
+     (j.price<=v?'✓ el precio ya está en esta zona':pc(d)+' desde el precio actual')+'</span>'+
+     (my[k]!=null?'<span class="mine-lv">🔔 tuya '+fmt(my[k])+'</span>':'')+'</div>'}).join('')+'</div>':'')+
    '<div class="lbl">Rentabilidad</div><div class="rets">'+R+'</div>'+
    '<div class="lbl">Cómo está ahora</div><div class="stats">'+S+'</div>'+
    '<div class="lbl">¿Es buen momento para comprar en caída?</div><ul class="sigs">'+G+'</ul>';
