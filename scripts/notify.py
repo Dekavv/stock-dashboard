@@ -37,7 +37,7 @@ def main():
     ap.add_argument("file", nargs="?")
     ap.add_argument("--title", default="")
     a = ap.parse_args()
-    text = open(a.file, encoding="utf-8").read() if a.file else sys.stdin.read()
+    text = open(a.file, encoding="utf-8").read() if a.file else sys.stdin.buffer.read().decode("utf-8", "replace")
     if a.title:
         text = a.title + "\n\n" + text
     if not text.strip():
