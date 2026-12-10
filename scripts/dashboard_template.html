@@ -98,7 +98,7 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
   <option value="6:1">Próximos resultados</option>
   <option value="0:1">Compañía (A-Z)</option><option value="1:0">Precio (mayor a menor)</option>
  </select>
- <button class="btn pri live-only" onclick="openNew('')">+ Nueva alerta</button>
+ <button class="btn pri live-only" onclick="openAdd()">+ Añadir compañía</button>
 </div>
 <div class="wrap"><table id="t"><thead>
 <tr><th colspan="7" class="grp"></th><th colspan="3" class="grp">Niveles sugeridos · <span style="color:var(--up)">verde</span> = precio actual ya en la zona</th><th colspan="2" class="grp"></th></tr>
@@ -125,10 +125,7 @@ Muy bueno: el 15% (y como mucho un 5% por debajo de la media de 200 días). Exce
 <dialog id="dlg">
  <div class="dh"><button class="x" onclick="dlg.close()" aria-label="Cerrar">×</button>
   <div id="dTitle"><div class="co" id="dName"></div><div class="sub" id="dSym"></div></div>
-  <div id="dNew" style="display:none"><div class="lbl" style="margin-top:0">Compañía</div>
-   <div class="ac row"><input id="dTicker" autocomplete="off" placeholder="Escribe el nombre o el ticker: pepsi, KO…" oninput="acInput()" onkeydown="acKey(event)">
-    <div class="aclist" id="aclist"></div></div>
-   <div class="picked" id="dPicked" style="display:none"></div></div>
+
   <div id="dPriceBox" style="margin-top:10px"><span class="sub">Precio actual</span> <span class="price-big" id="dPrice"></span></div>
  </div>
  <div class="db">
@@ -143,6 +140,12 @@ Muy bueno: el 15% (y como mucho un 5% por debajo de la media de 200 días). Exce
  <div class="df"><button class="btn danger" id="dDel" onclick="clearAll()">Eliminar todas</button>
   <span style="flex:1"></span><button class="btn" onclick="dlg.close()">Cancelar</button>
   <button class="btn pri" id="dSave" onclick="saveDlg()">Guardar</button></div>
+</dialog>
+<dialog id="addDlg" style="overflow:visible">
+ <div class="dh"><button class="x" onclick="addDlg.close()" aria-label="Cerrar">×</button><div class="co" style="font-size:16px">Añadir compañía</div>
+  <div class="sub">Escribe el nombre o el ticker y elige de la lista. Antes de añadirla verás su historial.</div></div>
+ <div class="db" style="padding-bottom:24px"><div class="ac row"><input id="dTicker" autocomplete="off" placeholder="pepsi, KO, Airbnb…" oninput="acInput()" onkeydown="acKey(event)">
+  <div class="aclist" id="aclist"></div></div></div>
 </dialog>
 <dialog id="info">
  <div class="dh"><button class="x" onclick="info.close()" aria-label="Cerrar">×</button>
@@ -182,7 +185,7 @@ function newsFilter(b){document.querySelectorAll('.filters .pill').forEach(x=>x.
 fetch('/api/ping',{headers:H}).then(r=>{if(r.ok){document.body.classList.add('live');watch()}}).catch(()=>{});
 /* reload when the server has new prices, unless a dialog is open or the user is typing */
 async function watch(){let v=null;setInterval(async()=>{try{const j=await (await fetch('/api/version')).json();
- if(v!==null&&j.v!==v&&!dlg.open&&!info.open&&document.activeElement.tagName!=='INPUT'){sessionStorage.scroll=scrollY;sessionStorage.q=document.getElementById('q').value;location.reload()}v=j.v}catch(e){}},30000)}
+ if(v!==null&&j.v!==v&&!dlg.open&&!info.open&&!addDlg.open&&document.activeElement.tagName!=='INPUT'){sessionStorage.scroll=scrollY;sessionStorage.q=document.getElementById('q').value;location.reload()}v=j.v}catch(e){}},30000)}
 if(sessionStorage.scroll){scrollTo(0,+sessionStorage.scroll);sessionStorage.removeItem('scroll')}
 if(sessionStorage.q){document.getElementById('q').value=sessionStorage.q;sessionStorage.removeItem('q');filt()}
 
@@ -201,7 +204,7 @@ function clearAll(){cur.alerts=[];render()}
 function openDlg(b){const tr=b.closest('tr');
  cur={sym:tr.dataset.sym,isNew:false,price:+tr.dataset.price,alerts:JSON.parse(tr.dataset.alerts)};
  const sug=JSON.parse(tr.dataset.sug);
- document.getElementById('dTitle').style.display='';document.getElementById('dNew').style.display='none';
+ 
  document.getElementById('dName').textContent=tr.dataset.name;document.getElementById('dSym').textContent=tr.dataset.sym;
  document.getElementById('dPriceBox').style.display='';document.getElementById('dPrice').textContent=fmt(cur.price);
  const q=document.getElementById('dQuick');q.innerHTML='';
@@ -209,28 +212,21 @@ function openDlg(b){const tr=b.closest('tr');
   const bt=document.createElement('button');bt.innerHTML='<span class="sub">'+l+'</span><b>'+fmt(sug[k])+'</b>';bt.onclick=()=>addPrice(sug[k]);q.appendChild(bt)});
  document.getElementById('dQuickBox').style.display='';document.getElementById('dIn').value='';
  render();dlg.showModal();document.getElementById('dIn').focus()}
-function openNew(sym){const tr=sym&&document.querySelector('#t tbody tr[data-sym="'+sym+'"]');if(tr)return openDlg(tr.querySelector('.btn-ic'));
- cur={sym:'',isNew:true,price:0,alerts:[]};
- document.getElementById('dTitle').style.display='none';document.getElementById('dNew').style.display='';
- document.getElementById('dPriceBox').style.display='none';document.getElementById('dQuickBox').style.display='none';
- document.getElementById('dTicker').value='';document.getElementById('dIn').value='';
- document.getElementById('dPicked').style.display='none';acShow([]);
- render();dlg.showModal();document.getElementById('dTicker').focus();
- if(sym){acItems=[{symbol:sym,name:sym,exchange:''}];acPick(0)}}
+
 async function saveDlg(){const pend=document.getElementById('dIn').value.trim();if(pend&&!addPrice(num(pend)))return;
- const sym=cur.sym||(cur.isNew?document.getElementById('dTicker').value.trim().toUpperCase():'');
- if(!sym){toast('Busca y elige una compañía de la lista');return}
+ const sym=cur.sym;
  const btn=document.getElementById('dSave');btn.disabled=true;btn.textContent='Guardando…';
- try{const r=await fetch(cur.isNew?'/api/add':'/api/alerts',{method:'POST',headers:H,body:JSON.stringify({symbol:sym,alerts:cur.alerts})});
+ try{const r=await fetch('/api/alerts',{method:'POST',headers:H,body:JSON.stringify({symbol:sym,alerts:cur.alerts})});
   const j=await r.json().catch(()=>({error:'respuesta no válida'}));
   if(!r.ok||j.error){toast('Error: '+(j.error||r.status),5000);return}
   sessionStorage.toast='Alertas de '+sym+' guardadas y subidas a GitHub';location.reload()}
  finally{btn.disabled=false;btn.textContent='Guardar'}}
 /* ---- company search (autocomplete) ---- */
 let acT=null, acItems=[], acSel=-1;
-function acInput(){const q=document.getElementById('dTicker').value.trim();cur.sym='';document.getElementById('dPicked').style.display='none';
- document.getElementById('dQuickBox').style.display='none';document.getElementById('dPriceBox').style.display='none';
- clearTimeout(acT);if(q.length<2){acShow([]);return}
+const addDlg=document.getElementById('addDlg');
+function openAdd(){document.getElementById('dTicker').value='';acShow([],true);addDlg.showModal();document.getElementById('dTicker').focus()}
+function openNew(sym){openInfo(sym)}
+function acInput(){const q=document.getElementById('dTicker').value.trim();clearTimeout(acT);if(q.length<2){acShow([]);return}
  acT=setTimeout(async()=>{try{const j=await (await fetch('/api/search?q='+encodeURIComponent(q),{headers:H})).json();
   if(document.getElementById('dTicker').value.trim()===q)acShow(j.results||[])}catch(e){}},250)}
 function acShow(items,quiet){acItems=items;acSel=-1;const el=document.getElementById('aclist');el.innerHTML='';
@@ -242,15 +238,7 @@ function acShow(items,quiet){acItems=items;acSel=-1;const el=document.getElement
 function acKey(e){const n=acItems.length;if(e.key==='ArrowDown'&&n){acSel=(acSel+1)%n}else if(e.key==='ArrowUp'&&n){acSel=(acSel-1+n)%n}
  else if(e.key==='Enter'){e.preventDefault();if(n)acPick(acSel<0?0:acSel);return}else if(e.key==='Escape'&&n){e.preventDefault();acShow([]);return}else return;
  e.preventDefault();[...document.getElementById('aclist').children].forEach((d,i)=>d.classList.toggle('sel',i===acSel))}
-async function acPick(i){const x=acItems[i];acShow([],true);clearTimeout(acT);const tr=document.querySelector('#t tbody tr[data-sym="'+x.symbol+'"]');
- if(tr){dlg.close();openDlg(tr.querySelector('.btn-ic'));toast(x.symbol+' ya está en tu lista');return}
- cur.sym=x.symbol;document.getElementById('dTicker').value=x.name;const pk=document.getElementById('dPicked');pk.style.display='flex';
- pk.innerHTML='<b></b><span class="sub"></span><span class="sub" style="margin-left:auto">cargando precio…</span>';
- pk.children[0].textContent=x.symbol;pk.children[1].textContent=x.exchange;document.getElementById('dIn').focus();
- try{const j=await getInfo(x.symbol);if(cur.sym!==x.symbol)return;cur.price=j.price;
-  pk.children[2].innerHTML='<a href="#" onclick="event.preventDefault();openInfo(\''+x.symbol+'\')">ver historial</a>';
-  document.getElementById('dPriceBox').style.display='';document.getElementById('dPrice').textContent=fmt(j.price);
-  quick(j.suggested);render()}catch(e){pk.children[2].textContent='sin precio'}}
+function acPick(i){const x=acItems[i];acShow([],true);clearTimeout(acT);addDlg.close();openInfo(x.symbol)}
 function quick(sug){const q=document.getElementById('dQuick');q.innerHTML='';
  [['aceptable','Aceptable'],['muy_bueno','Muy bueno'],['excelente','Excelente']].forEach(([k,l])=>{
   const bt=document.createElement('button');bt.innerHTML='<span class="sub">'+l+'</span><b>'+fmt(sug[k])+'</b>';bt.onclick=()=>addPrice(sug[k]);q.appendChild(bt)});
@@ -300,8 +288,13 @@ async function openInfo(sym){document.getElementById('iName').textContent=sym;do
   document.querySelectorAll('#iBody .seg button').forEach(bt=>bt.onclick=()=>{document.querySelectorAll('#iBody .seg button').forEach(x=>x.classList.remove('on'));
    bt.classList.add('on');drawChart(bt.dataset.r==='1y'?j.chart_1y:j.chart_5y,ch)});
   const tr=document.querySelector('#t tbody tr[data-sym="'+sym+'"]');const f=document.getElementById('iFollow');
-  f.textContent=tr?'Gestionar alertas':'+ Seguir y crear alerta';
-  f.onclick=()=>{info.close();if(tr)openDlg(tr.querySelector('.btn-ic'));else{openNew('');cur.sym=sym;acItems=[{symbol:sym,name:j.name,exchange:''}];acPick(0)}}
+  f.textContent=tr?'🔔 Gestionar alertas':'+ Añadir a mi lista';f.disabled=false;
+  f.onclick=async()=>{if(tr){info.close();openDlg(tr.querySelector('.btn-ic'));return}
+   f.disabled=true;f.textContent='Añadiendo…';
+   try{const r=await fetch('/api/add',{method:'POST',headers:H,body:JSON.stringify({symbol:sym,alerts:[]})});const k=await r.json();
+    if(!r.ok||k.error)throw new Error(k.error||r.status);
+    sessionStorage.toast=j.name+' añadida. Pulsa su campana 🔔 para crear alertas.';location.reload()}
+   catch(e){toast('Error: '+e.message,5000);f.disabled=false;f.textContent='+ Añadir a mi lista'}}
  }catch(e){document.getElementById('iBody').innerHTML='<div class="loading">No se pudo cargar: '+(e.message||e)+'</div>'}}
 
 if(sessionStorage.toast){toast(sessionStorage.toast,3500);sessionStorage.removeItem('toast')}

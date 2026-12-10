@@ -154,7 +154,7 @@ def sugg_block(hits, known):
         out.append("<div class='sg' onclick='openInfo(\"%s\")' title='Ver historial y situación'>" % esc(h["symbol"]) +
                    "<div><div class='co'>%s</div><div class='sub'>%s</div></div>"
                    "<div class='tags'>%s</div><div class='num'><b>%s</b><div class='sub'>RSI %s</div></div>"
-                   "<button class='btn small live-only' onclick='event.stopPropagation();openNew(\"%s\")'>+ Seguir</button></div>" % (
+                   "<button class='btn small live-only' onclick='event.stopPropagation();openNew(\"%s\")'>+ Añadir</button></div>" % (
                        esc(h["symbol"]), esc(h.get("name") or ""), tags, money(h.get("price")),
                        esc(h.get("rsi", "-")), esc(h["symbol"])))
     return "".join(out)

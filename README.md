@@ -56,7 +56,7 @@ python scripts/server.py                             # open the dashboard with e
 ```
 
 `scripts/server.py` serves the page on http://127.0.0.1:8765 (this PC only). From the table you can
-edit (✏️), delete (🗑) or add (➕ ticker + prices) alerts: each change updates `trader/companies.json`
+edit (✏️), delete (🗑) or add alerts with the bell 🔔; "+ Añadir compañía" searches by name and adds a company. Each change updates `trader/companies.json`
 and the GitHub secrets at once. Re-importing the Excel overwrites those edits.
 `python scripts/dashboard.py` still builds a read-only `dashboard.html`.
 
