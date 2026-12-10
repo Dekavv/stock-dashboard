@@ -1,0 +1,191 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Stock dashboard</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--card2:#f8f9fb;--fg:#1b2130;--mut:#6b7280;--line:#e6e8ec;--up:#12804a;--down:#c8323c;
+ --hl:#e6f5ec;--acc:#6d5efc;--acc2:#ece9ff;--warn:#b7791f;--shadow:0 1px 2px #0000000d,0 4px 16px #0000000a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--card2:#1d212a;--fg:#e6e8ee;--mut:#8b93a1;--line:#262b35;
+ --up:#4cc38a;--down:#f0717a;--hl:#15301f;--acc:#8b7fff;--acc2:#262246;--warn:#e0a63a;--shadow:0 1px 2px #0006}}
+*{box-sizing:border-box} body{font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:24px;background:var(--bg);color:var(--fg)}
+h1{margin:0 0 4px;font-size:22px;letter-spacing:-.01em} h2{font-size:15px;margin:0;font-weight:600}
+.sub,.mut{color:var(--mut);font-size:12px} code{font-size:12px;background:var(--card2);padding:2px 6px;border-radius:5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow);margin-bottom:18px}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:12px} .head .count{margin-left:auto}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,.btn,.pill{font:inherit;color:var(--fg)}
+.bar input,.bar select{padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card2)}
+.pill{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-size:13px}
+.pill.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn{padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--mut)} .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.danger{color:var(--down);border-color:transparent;background:none} .btn.small{padding:4px 10px;font-size:12px}
+.wrap{overflow-x:auto} table{width:100%;border-collapse:collapse;white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);cursor:pointer;text-align:left;font-weight:500;font-size:12px;color:var(--mut);user-select:none}
+td,th{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top} tbody tr:hover{background:var(--card2)}
+th.grp{text-align:center;cursor:default} .num{text-align:right;font-variant-numeric:tabular-nums} .center{text-align:center}
+.co{font-weight:600} .up{color:var(--up)} .down{color:var(--down)} .lvl.reached{background:var(--hl);font-weight:600}
+.warn{color:var(--warn);cursor:help}
+.alerts{display:flex;gap:5px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--acc2);color:var(--acc);font-weight:600;font-variant-numeric:tabular-nums}
+.chip.hit{background:#f59e0b22;color:var(--warn)}
+.btn-ic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--mut);cursor:pointer}
+.btn-ic:hover{color:var(--acc);border-color:var(--acc)}
+.live-only{display:none!important} body.live .live-only{display:inline-grid!important} body.live button.btn.live-only{display:inline-block!important}
+.grid{display:grid;gap:18px;grid-template-columns:minmax(0,3fr) minmax(0,2fr)} @media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px} .filters .pill{font-size:12px;padding:3px 10px}
+.newslist{max-height:560px;overflow-y:auto;margin:0 -8px;padding:0 8px}
+.news{display:grid;grid-template-columns:62px 1fr;gap:2px 12px;padding:10px 8px;border-radius:10px;text-decoration:none;color:inherit}
+.news:hover{background:var(--card2)} .news:hover .nt{color:var(--acc)}
+.tk{grid-row:span 2;align-self:start;font-size:11px;font-weight:700;text-align:center;padding:3px 0;border-radius:6px;background:var(--acc2);color:var(--acc)}
+.nt{font-weight:500;line-height:1.35} .meta{font-size:12px;color:var(--mut)}
+.sg{display:grid;grid-template-columns:1fr auto auto auto;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
+.sg:last-child{border:0} .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
+.empty{text-align:center;padding:36px 16px;color:var(--mut)} .empty .big{font-size:30px} .empty b{color:var(--fg)}
+dialog{border:1px solid var(--line);border-radius:16px;padding:0;width:min(460px,94vw);background:var(--card);color:var(--fg);box-shadow:0 20px 60px #0005}
+dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
+.dh{padding:18px 20px 12px;border-bottom:1px solid var(--line)} .db{padding:16px 20px} .df{padding:12px 20px;display:flex;gap:8px;border-top:1px solid var(--line)}
+.dh .x{float:right;border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;line-height:1}
+.price-big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;color:var(--mut);margin:14px 0 6px;font-weight:500}
+.dchips{display:flex;gap:6px;flex-wrap:wrap;min-height:30px}
+.dchips .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 6px 4px 10px}
+.dchips .chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px;opacity:.7;padding:0 2px}
+.row{display:flex;gap:8px} .row input{flex:1;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card2)}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.quick button{padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);cursor:pointer;color:var(--fg);font:inherit;text-align:left}
+.quick button:hover{border-color:var(--acc)} .quick b{display:block;font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--warn);margin-top:8px;min-height:16px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;
+ font-weight:500;opacity:0;transition:opacity .2s;pointer-events:none} .toast.show{opacity:1}
+</style></head><body>
+<h1>Stock dashboard</h1>
+<div class="mut">Precios de Yahoo, actualizados <b id="upd" data-iso="{{updated}}">{{updated}}</b>. Datos con retraso; no es asesoramiento financiero.</div>
+
+<div class="card" style="margin-top:16px">
+<div class="bar">
+ <input id="q" placeholder="Buscar compañía o ticker…" oninput="filt()" style="min-width:220px">
+ <button class="pill on" data-f="all" onclick="setf(this)">Todas</button>
+ <button class="pill" data-f="on" onclick="setf(this)">✅ Con alerta activa · {{on}}</button>
+ <button class="pill" data-f="hit" onclick="setf(this)">🔔 Alcanzadas · {{hit}}</button>
+ <button class="pill" data-f="none" onclick="setf(this)">Sin alerta · {{none}}</button>
+ <span style="margin-left:auto" class="mut">Ordenar por</span>
+ <select id="sort" onchange="applySort()">
+  <option value="3:1" selected>% día (menor a mayor)</option><option value="3:0">% día (mayor a menor)</option>
+  <option value="4:1">% 1 mes (menor a mayor)</option><option value="4:0">% 1 mes (mayor a menor)</option>
+  <option value="5:1">Desde máx. 52s (más caída primero)</option>
+  <option value="6:1">Próximos resultados</option>
+  <option value="0:1">Compañía (A-Z)</option><option value="1:0">Precio (mayor a menor)</option>
+ </select>
+ <button class="btn pri live-only" onclick="openNew('')">+ Nueva alerta</button>
+</div>
+<div class="wrap"><table id="t"><thead>
+<tr><th colspan="7" class="grp"></th><th colspan="3" class="grp">Niveles sugeridos · <span style="color:var(--up)">verde</span> = precio actual ya en la zona</th><th colspan="2" class="grp"></th></tr>
+<tr><th>Compañía</th><th class="num">Precio</th><th class="num">Var.</th><th class="num">% día</th><th class="num">% 1 mes</th>
+<th class="num">Desde máx. 52s</th><th>Resultados</th>
+<th class="num">Aceptable</th><th class="num">Muy bueno</th><th class="num">Excelente</th>
+<th class="num">Tus alertas</th><th class="center">Estado</th></tr></thead><tbody>{{rows}}</tbody></table></div>
+<p class="sub" style="margin:12px 0 0">Niveles calculados con los cierres diarios de los últimos 12 meses. Aceptable: el precio estuvo así de bajo o más el 35% de los días.
+Muy bueno: el 15% (y como mucho un 5% por debajo de la media de 200 días). Excelente: el 3%, cerca del mínimo anual. ⚠ = menos de 120 días de historial.</p>
+</div>
+
+<div class="grid">
+ <div class="card">
+  <div class="head"><h2>📰 Noticias</h2><span class="sub">últimas 48 h</span><span class="sub count" id="ncount">{{ncount}}</span></div>
+  <div class="filters"><button class="pill on" data-t="" onclick="newsFilter(this)">Todas</button>{{nfilters}}</div>
+  <div class="newslist" id="newslist">{{news}}</div>
+ </div>
+ <div class="card">
+  <div class="head"><h2>💡 Sugerencias de compañías nuevas</h2><span class="sub">patrones de gráfico</span></div>
+  {{sugg}}
+ </div>
+</div>
+
+<dialog id="dlg">
+ <div class="dh"><button class="x" onclick="dlg.close()" aria-label="Cerrar">×</button>
+  <div id="dTitle"><div class="co" id="dName"></div><div class="sub" id="dSym"></div></div>
+  <div id="dNew" style="display:none"><div class="lbl" style="margin-top:0">Ticker</div>
+   <div class="row"><input id="dTicker" placeholder="p. ej. KO, BRK-B, BTC-USD" oninput="this.value=this.value.toUpperCase()"></div></div>
+  <div id="dPriceBox" style="margin-top:10px"><span class="sub">Precio actual</span> <span class="price-big" id="dPrice"></span></div>
+ </div>
+ <div class="db">
+  <div class="lbl">Alertas (avisa cuando el precio baje de…)</div>
+  <div class="dchips" id="dChips"></div>
+  <div class="lbl">Añadir precio</div>
+  <div class="row"><input id="dIn" inputmode="decimal" placeholder="p. ej. 205,50" onkeydown="if(event.key==='Enter'){event.preventDefault();addIn()}">
+   <button class="btn" onclick="addIn()">Añadir</button></div>
+  <div id="dQuickBox"><div class="lbl">O usa un nivel sugerido</div><div class="quick" id="dQuick"></div></div>
+  <div class="note" id="dNote"></div>
+ </div>
+ <div class="df"><button class="btn danger" id="dDel" onclick="clearAll()">Eliminar todas</button>
+  <span style="flex:1"></span><button class="btn" onclick="dlg.close()">Cancelar</button>
+  <button class="btn pri" id="dSave" onclick="saveDlg()">Guardar</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const dlg=document.getElementById('dlg'), H={'Content-Type':'application/json','X-Dashboard':'1'};
+let F='all', cur=null;
+const fmt=v=>v>=1?v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}):v.toLocaleString('es-ES',{maximumFractionDigits:4});
+function toast(t,ms){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);if(ms!==0)el._t=setTimeout(()=>el.classList.remove('show'),ms||2600)}
+function setf(b){document.querySelectorAll('.bar .pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');F=b.dataset.f;filt()}
+function filt(){const q=document.getElementById('q').value.toLowerCase();
+ document.querySelectorAll('#t tbody tr').forEach(r=>{const a=r.dataset.alert;
+  const okF=F==='all'||(F==='on'&&(a==='on'||a==='part'))||a===F;
+  r.style.display=okF&&r.textContent.toLowerCase().includes(q)?'':'none'})}
+function sortBy(i,asc){const tb=document.querySelector('#t tbody');const rows=[...tb.rows];
+ rows.sort((a,b)=>{const x=a.cells[i].dataset.v??a.cells[i].textContent,y=b.cells[i].dataset.v??b.cells[i].textContent;
+  const nx=parseFloat(x),ny=parseFloat(y);if(isNaN(nx)!==isNaN(ny))return isNaN(nx)?1:-1;
+  const c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));return asc?c:-c});
+ rows.forEach(r=>tb.appendChild(r))}
+function applySort(){const el=document.getElementById('sort');localStorage.sortDash=el.value;const [i,a]=el.value.split(':');sortBy(+i,a==='1')}
+document.querySelectorAll('#t thead tr:last-child th').forEach((th,i)=>{let asc=false;th.onclick=()=>{asc=!asc;sortBy(i,asc)}});
+if(localStorage.sortDash)document.getElementById('sort').value=localStorage.sortDash; applySort();
+const upd=document.getElementById('upd');{const d=new Date(upd.dataset.iso);if(!isNaN(d))upd.textContent=d.toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})+' (tu hora)'}
+function ago(d){const m=Math.round((Date.now()-d)/60000);if(m<60)return 'hace '+Math.max(m,1)+' min';const h=Math.round(m/60);if(h<24)return 'hace '+h+' h';
+ return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
+document.querySelectorAll('time[data-iso]').forEach(t=>{const d=new Date(t.dataset.iso);if(!isNaN(d)){t.textContent=ago(d);t.title=d.toLocaleString('es-ES')}});
+function newsFilter(b){document.querySelectorAll('.filters .pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ let n=0;document.querySelectorAll('.news').forEach(a=>{const ok=!b.dataset.t||a.dataset.t===b.dataset.t;a.style.display=ok?'':'none';n+=ok});
+ document.getElementById('ncount').textContent=n}
+fetch('/api/ping',{headers:H}).then(r=>{if(r.ok)document.body.classList.add('live')}).catch(()=>{});
+
+/* ---- alert dialog ---- */
+function num(t){t=String(t).trim().replace(/\s/g,'');if(/,\d{1,4}$/.test(t))t=t.replace(/\./g,'').replace(',','.');else t=t.replace(/,/g,'');return Number(t)}
+function render(){const box=document.getElementById('dChips');cur.alerts.sort((a,b)=>b-a);
+ box.innerHTML=cur.alerts.length?'':'<span class="sub">Sin alertas</span>';
+ cur.alerts.forEach((a,i)=>{const c=document.createElement('span');c.className='chip'+(cur.price&&a>=cur.price?' hit':'');
+  c.innerHTML=fmt(a)+'<button title="Quitar" aria-label="Quitar">×</button>';c.querySelector('button').onclick=()=>{cur.alerts.splice(i,1);render()};box.appendChild(c)});
+ const over=cur.price&&cur.alerts.some(a=>a>=cur.price);
+ document.getElementById('dNote').textContent=over?'Hay precios por encima del actual: avisarán en la próxima revisión (≤ 15 min).':'';
+ document.getElementById('dDel').style.visibility=cur.alerts.length?'visible':'hidden'}
+function addPrice(v){if(!(v>0)){toast('Precio no válido');return false}if(!cur.alerts.includes(v))cur.alerts.push(v);render();return true}
+function addIn(){const el=document.getElementById('dIn');if(!el.value.trim())return;if(addPrice(num(el.value)))el.value='';el.focus()}
+function clearAll(){cur.alerts=[];render()}
+function openDlg(b){const tr=b.closest('tr');
+ cur={sym:tr.dataset.sym,isNew:false,price:+tr.dataset.price,alerts:JSON.parse(tr.dataset.alerts)};
+ const sug=JSON.parse(tr.dataset.sug);
+ document.getElementById('dTitle').style.display='';document.getElementById('dNew').style.display='none';
+ document.getElementById('dName').textContent=tr.dataset.name;document.getElementById('dSym').textContent=tr.dataset.sym;
+ document.getElementById('dPriceBox').style.display='';document.getElementById('dPrice').textContent=fmt(cur.price);
+ const q=document.getElementById('dQuick');q.innerHTML='';
+ [['aceptable','Aceptable'],['muy_bueno','Muy bueno'],['excelente','Excelente']].forEach(([k,l])=>{
+  const bt=document.createElement('button');bt.innerHTML='<span class="sub">'+l+'</span><b>'+fmt(sug[k])+'</b>';bt.onclick=()=>addPrice(sug[k]);q.appendChild(bt)});
+ document.getElementById('dQuickBox').style.display='';document.getElementById('dIn').value='';
+ render();dlg.showModal();document.getElementById('dIn').focus()}
+function openNew(sym){const tr=sym&&document.querySelector('#t tbody tr[data-sym="'+sym+'"]');if(tr)return openDlg(tr.querySelector('.btn-ic'));
+ cur={sym:'',isNew:true,price:0,alerts:[]};
+ document.getElementById('dTitle').style.display='none';document.getElementById('dNew').style.display='';
+ document.getElementById('dPriceBox').style.display='none';document.getElementById('dQuickBox').style.display='none';
+ document.getElementById('dTicker').value=sym||'';document.getElementById('dIn').value='';
+ render();dlg.showModal();document.getElementById(sym?'dIn':'dTicker').focus()}
+async function saveDlg(){const pend=document.getElementById('dIn').value.trim();if(pend&&!addPrice(num(pend)))return;
+ const sym=cur.isNew?document.getElementById('dTicker').value.trim().toUpperCase():cur.sym;
+ if(!sym){toast('Escribe un ticker');return}
+ const btn=document.getElementById('dSave');btn.disabled=true;btn.textContent='Guardando…';
+ try{const r=await fetch(cur.isNew?'/api/add':'/api/alerts',{method:'POST',headers:H,body:JSON.stringify({symbol:sym,alerts:cur.alerts})});
+  const j=await r.json().catch(()=>({error:'respuesta no válida'}));
+  if(!r.ok||j.error){toast('Error: '+(j.error||r.status),5000);return}
+  sessionStorage.toast='Alertas de '+sym+' guardadas y subidas a GitHub';location.reload()}
+ finally{btn.disabled=false;btn.textContent='Guardar'}}
+if(sessionStorage.toast){toast(sessionStorage.toast,3500);sessionStorage.removeItem('toast')}
+</script></body></html>
