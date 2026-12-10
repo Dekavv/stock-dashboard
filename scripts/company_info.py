@@ -73,6 +73,25 @@ def thin(pts, n=180):
     return [[t, round(c, 4)] for t, c in out]
 
 
+def charts(sym, d, w):
+    """Price series per range: 7 días and 1 mes hourly, 6 meses and 1 año daily, 5 años weekly, total monthly."""
+    out = {"6m": thin(d[-126:], 260), "1y": thin(d, 260), "5y": thin(w, 260)}
+    try:
+        _, h = chart(sym, "1mo", "60m")
+        if h:
+            out["1m"] = thin(h, 260)
+            out["7d"] = thin([p for p in h if p[0] >= h[-1][0] - 7 * 86400], 260)
+    except Exception:
+        pass
+    try:
+        _, m = chart(sym, "max", "1mo")
+        if m:
+            out["max"] = thin(m, 260)
+    except Exception:
+        pass
+    return out
+
+
 def info(sym):
     meta, d = chart(sym, "1y", "1d")
     _, w = chart(sym, "5y", "1wk")
@@ -93,8 +112,9 @@ def info(sym):
         "high_5y": max(wc), "from_high_5y": (price / max(wc) - 1) * 100,
         "max_drawdown_5y": max_drawdown(wc), "volatility": vol,
         "sma50": sma(dc, 50), "sma200": sma(dc, 200), "rsi": rsi(dc),
-        "chart_1y": thin(d), "chart_5y": thin(w),
+        "chart_1y": thin(d, 260), "chart_5y": thin(w, 260),
     }
+    i["charts"] = charts(sym, d, w)
     i["signals"] = signals(i)
     good = sum(1 for k, _ in i["signals"] if k == "good")
     bad = sum(1 for k, _ in i["signals"] if k == "bad")
