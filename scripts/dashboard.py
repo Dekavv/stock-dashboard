@@ -168,7 +168,7 @@ body{font:14px/1.4 system-ui,sans-serif;margin:0;padding:20px;background:var(--b
 h1{margin:0 0 4px;font-size:22px} h2{font-size:16px;margin:0 0 10px} small,.mut{color:var(--mut)}
 .card{background:var(--card);border-radius:10px;padding:16px;box-shadow:0 1px 3px #0002;margin-bottom:16px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
-.bar button,.bar input{font:inherit;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.bar button,.bar input,.bar select{font:inherit;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
 .bar button.on{background:var(--fg);color:var(--bg)}
 .wrap{overflow-x:auto} table{width:100%%;border-collapse:collapse;white-space:nowrap}
 th{position:sticky;top:0;background:var(--card);cursor:pointer;text-align:left;font-weight:600;font-size:12px;color:var(--mut)}
@@ -184,7 +184,15 @@ th.grp{text-align:center;border-bottom:2px solid var(--line)} .num{text-align:ri
 <button class="on" data-f="all" onclick="setf(this)">Todas</button>
 <button data-f="on" onclick="setf(this)">✅ Con alerta activa (%(on)s)</button>
 <button data-f="hit" onclick="setf(this)">🔔 Alcanzadas (%(hit)s)</button>
-<button data-f="none" onclick="setf(this)">— Sin alerta (%(none)s)</button></div>
+<button data-f="none" onclick="setf(this)">— Sin alerta (%(none)s)</button>
+<label class="mut" style="margin-left:auto">Ordenar por
+<select id="sort" onchange="applySort()">
+<option value="3:1" selected>%% día (menor a mayor)</option><option value="3:0">%% día (mayor a menor)</option>
+<option value="4:1">%% 1 mes (menor a mayor)</option><option value="4:0">%% 1 mes (mayor a menor)</option>
+<option value="5:1">Desde máx. 52s (más caída primero)</option>
+<option value="6:1">Próximos resultados</option>
+<option value="0:1">Compañía (A-Z)</option><option value="1:0">Precio (mayor a menor)</option>
+</select></label></div>
 <div class="wrap"><table id="t"><thead>
 <tr><th colspan="7"></th><th colspan="3" class="grp">Niveles sugeridos (verde = precio actual ya en la zona)</th><th colspan="2"></th></tr>
 <tr><th>Compañía</th><th class="num">Precio</th><th class="num">Var.</th><th class="num">%% día</th><th class="num">%% 1 mes</th>
@@ -205,11 +213,15 @@ function filt(){const q=document.getElementById('q').value.toLowerCase();
  document.querySelectorAll('#t tbody tr').forEach(r=>{const a=r.dataset.alert;
   const okF=F==='all'||(F==='on'&&(a==='on'||a==='part'))||a===F;
   r.style.display=okF&&r.textContent.toLowerCase().includes(q)?'':'none'})}
-document.querySelectorAll('#t thead tr:last-child th').forEach((th,i)=>{let asc=false;th.onclick=()=>{asc=!asc;
- const tb=document.querySelector('#t tbody');const rows=[...tb.rows];
+function sortBy(i,asc){const tb=document.querySelector('#t tbody');const rows=[...tb.rows];
  rows.sort((a,b)=>{const x=a.cells[i].dataset.v??a.cells[i].textContent,y=b.cells[i].dataset.v??b.cells[i].textContent;
-  const nx=parseFloat(x),ny=parseFloat(y);const c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));return asc?c:-c});
- rows.forEach(r=>tb.appendChild(r))}});
+  const nx=parseFloat(x),ny=parseFloat(y);
+  if(isNaN(nx)!==isNaN(ny))return isNaN(nx)?1:-1;
+  const c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));return asc?c:-c});
+ rows.forEach(r=>tb.appendChild(r))}
+function applySort(){const [i,a]=document.getElementById('sort').value.split(':');sortBy(+i,a==='1')}
+document.querySelectorAll('#t thead tr:last-child th').forEach((th,i)=>{let asc=false;th.onclick=()=>{asc=!asc;sortBy(i,asc)}});
+applySort();
 </script></body></html>"""
 
 

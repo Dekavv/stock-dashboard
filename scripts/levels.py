@@ -55,6 +55,13 @@ def nice(x):
     return round(x, 3)
 
 
+def ordered(s):
+    """Keep aceptable >= muy bueno >= excelente after rounding."""
+    s["muy_bueno"] = min(s["muy_bueno"], s["aceptable"])
+    s["excelente"] = min(s["excelente"], s["muy_bueno"])
+    return s
+
+
 def analyse(res):
     meta = res["meta"]
     closes = [c for c in res["indicators"]["quote"][0]["close"] if c is not None]
@@ -76,7 +83,7 @@ def analyse(res):
         "from_high_pct": (price / max(closes) - 1) * 100,
         "days": len(closes), "reliable": len(closes) >= MIN_DAYS,
         "currency": meta.get("currency"),
-        "suggested": {k: nice(v) for k, v in lv.items()},
+        "suggested": ordered({k: nice(v) for k, v in lv.items()}),
     }
 
 
