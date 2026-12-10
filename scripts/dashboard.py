@@ -150,10 +150,11 @@ def sugg_block(hits, known):
                 "<code>python .claude/skills/trader-scanner/scan.py daily --out trader/suggestions.json</code></p></div>")
     out = []
     for h in hits:
-        tags = "".join("<span class='tag'>%s</span>" % esc(SETUP_ES.get(k, k)) for k in h.get("setups", []))
+        tags = "".join("<span class='tag'>%s<i class='ih' data-h='%s' tabindex='0'>i</i></span>" % (
+            esc(SETUP_ES.get(k, k)), esc(SETUP_ES.get(k, k))) for k in h.get("setups", []))
         out.append("<div class='sg' onclick='openInfo(\"%s\")' title='Ver historial y situación'>" % esc(h["symbol"]) +
                    "<div><div class='co'>%s</div><div class='sub'>%s</div></div>"
-                   "<div class='tags'>%s</div><div class='num'><b>%s</b><div class='sub'>RSI %s</div></div>"
+                   "<div class='tags'>%s</div><div class='num'><b>%s</b><div class='sub'>RSI %s<i class='ih' data-h='RSI 14' tabindex='0'>i</i></div></div>"
                    "<button class='btn small live-only' onclick='event.stopPropagation();openNew(\"%s\")'>+ Añadir</button></div>" % (
                        esc(h["symbol"]), esc(h.get("name") or ""), tags, money(h.get("price")),
                        esc(h.get("rsi", "-")), esc(h["symbol"])))

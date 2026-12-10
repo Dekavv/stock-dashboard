@@ -41,7 +41,7 @@ th.grp{text-align:center;cursor:default} .num{text-align:right;font-variant-nume
 .sg:last-child{border:0} .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .tag{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
 .empty{text-align:center;padding:36px 16px;color:var(--mut)} .empty .big{font-size:30px} .empty b{color:var(--fg)}
-dialog{border:1px solid var(--line);border-radius:16px;padding:0;width:min(460px,94vw);background:var(--card);color:var(--fg);box-shadow:0 20px 60px #0005}
+dialog{overflow:visible;border:1px solid var(--line);border-radius:16px;padding:0;width:min(460px,94vw);background:var(--card);color:var(--fg);box-shadow:0 20px 60px #0005}
 dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
 .dh{padding:18px 20px 12px;border-bottom:1px solid var(--line)} .db{padding:16px 20px} .df{padding:12px 20px;display:flex;gap:8px;border-top:1px solid var(--line)}
 .dh .x{float:right;border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;line-height:1}
@@ -88,6 +88,12 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
 .sigs .good .i{color:var(--up)} .sigs .bad .i{color:var(--down)} .sigs .info .i{color:var(--mut)}
 .loading{padding:60px;text-align:center;color:var(--mut)}
 @media(max-width:640px){.rets{grid-template-columns:repeat(3,1fr)}.stats{grid-template-columns:repeat(2,1fr)}}
+.ih{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;border:1px solid currentColor;font:700 9px/1 system-ui,sans-serif;
+ font-style:normal;margin-left:5px;cursor:help;opacity:.55;vertical-align:1px;color:var(--mut);user-select:none}
+.ih:hover,.ih:focus{opacity:1;color:var(--acc);outline:none}
+.hb{position:fixed;z-index:9999;max-width:300px;background:var(--fg);color:var(--bg);padding:9px 12px;border-radius:9px;font-size:12.5px;line-height:1.45;
+ box-shadow:0 8px 30px #0005;pointer-events:none;font-weight:400;white-space:normal;text-align:left}
+.hb b{display:block;margin-bottom:2px;font-size:13px}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;
  font-weight:500;opacity:0;transition:opacity .2s;pointer-events:none} .toast.show{opacity:1}
 </style></head><body>
@@ -98,9 +104,9 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
 <div class="bar">
  <input id="q" placeholder="Buscar compañía o ticker…" oninput="filt()" style="min-width:220px">
  <button class="pill on" data-f="all" onclick="setf(this)">Todas</button>
- <button class="pill" data-f="on" onclick="setf(this)">✅ Con alerta activa · {{on}}</button>
- <button class="pill" data-f="hit" onclick="setf(this)">🔔 Alcanzadas · {{hit}}</button>
- <button class="pill" data-f="none" onclick="setf(this)">Sin alerta · {{none}}</button>
+ <button class="pill" data-f="on" onclick="setf(this)">✅ Con alerta activa · {{on}}<i class="ih" data-h="Con alerta activa" tabindex="0">i</i></button>
+ <button class="pill" data-f="hit" onclick="setf(this)">🔔 Alcanzadas · {{hit}}<i class="ih" data-h="Alcanzadas" tabindex="0">i</i></button>
+ <button class="pill" data-f="none" onclick="setf(this)">Sin alerta · {{none}}<i class="ih" data-h="Sin alerta" tabindex="0">i</i></button>
  <span style="margin-left:auto" class="mut">Ordenar por</span>
  <select id="sort" onchange="applySort()">
   <option value="3:1" selected>% día (menor a mayor)</option><option value="3:0">% día (mayor a menor)</option>
@@ -112,23 +118,23 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
  <button class="btn pri live-only" onclick="openAdd()">+ Añadir compañía</button>
 </div>
 <div class="wrap"><table id="t"><thead>
-<tr><th colspan="7" class="grp"></th><th colspan="3" class="grp">Niveles sugeridos · <span style="color:var(--up)">verde</span> = precio actual ya en la zona</th><th colspan="2" class="grp"></th></tr>
-<tr><th>Compañía</th><th class="num">Precio</th><th class="num">Var.</th><th class="num">% día</th><th class="num">% 1 mes</th>
-<th class="num">Desde máx. 52s</th><th>Resultados</th>
-<th class="num">Aceptable</th><th class="num">Muy bueno</th><th class="num">Excelente</th>
-<th class="num">Tus alertas</th><th class="center">Estado</th></tr></thead><tbody>{{rows}}</tbody></table></div>
+<tr><th colspan="7" class="grp"></th><th colspan="3" class="grp">Niveles sugeridos<i class="ih" data-h="Niveles sugeridos" tabindex="0">i</i> · <span style="color:var(--up)">verde</span> = precio actual ya en la zona</th><th colspan="2" class="grp"></th></tr>
+<tr><th>Compañía<i class="ih" data-h="Compañía" tabindex="0">i</i></th><th class="num">Precio<i class="ih" data-h="Precio" tabindex="0">i</i></th><th class="num">Var.<i class="ih" data-h="Var." tabindex="0">i</i></th><th class="num">% día<i class="ih" data-h="% día" tabindex="0">i</i></th><th class="num">% 1 mes<i class="ih" data-h="% 1 mes" tabindex="0">i</i></th>
+<th class="num">Desde máx. 52s<i class="ih" data-h="Desde máx. 52s" tabindex="0">i</i></th><th>Resultados<i class="ih" data-h="Resultados" tabindex="0">i</i></th>
+<th class="num">Aceptable<i class="ih" data-h="Aceptable" tabindex="0">i</i></th><th class="num">Muy bueno<i class="ih" data-h="Muy bueno" tabindex="0">i</i></th><th class="num">Excelente<i class="ih" data-h="Excelente" tabindex="0">i</i></th>
+<th class="num">Tus alertas<i class="ih" data-h="Tus alertas" tabindex="0">i</i></th><th class="center">Estado<i class="ih" data-h="Estado" tabindex="0">i</i></th></tr></thead><tbody>{{rows}}</tbody></table></div>
 <p class="sub" style="margin:12px 0 0">Niveles calculados con los cierres diarios de los últimos 12 meses. Aceptable: el precio estuvo así de bajo o más el 35% de los días.
 Muy bueno: el 15% (y como mucho un 5% por debajo de la media de 200 días). Excelente: el 3%, cerca del mínimo anual. ⚠ = menos de 120 días de historial.</p>
 </div>
 
 <div class="grid">
  <div class="card">
-  <div class="head"><h2>📰 Noticias</h2><span class="sub">últimas 48 h</span><span class="sub count" id="ncount">{{ncount}}</span></div>
+  <div class="head"><h2>📰 Noticias<i class="ih" data-h="Noticias" tabindex="0">i</i></h2><span class="sub">últimas 48 h</span><span class="sub count" id="ncount">{{ncount}}</span></div>
   <div class="filters"><button class="pill on" data-t="" onclick="newsFilter(this)">Todas</button>{{nfilters}}</div>
   <div class="newslist" id="newslist">{{news}}</div>
  </div>
  <div class="card">
-  <div class="head"><h2>💡 Sugerencias de compañías nuevas</h2><span class="sub">patrones de gráfico</span></div>
+  <div class="head"><h2>💡 Sugerencias de compañías nuevas<i class="ih" data-h="Sugerencias" tabindex="0">i</i></h2><span class="sub">patrones de gráfico</span></div>
   {{sugg}}
  </div>
 </div>
@@ -140,12 +146,12 @@ Muy bueno: el 15% (y como mucho un 5% por debajo de la media de 200 días). Exce
   <div id="dPriceBox" style="margin-top:10px"><span class="sub">Precio actual</span> <span class="price-big" id="dPrice"></span></div>
  </div>
  <div class="db">
-  <div class="lbl">Alertas (avisa cuando el precio baje de…)</div>
+  <div class="lbl">Alertas (avisa cuando el precio baje de…)<i class="ih" data-h="Alertas" tabindex="0">i</i></div>
   <div class="dchips" id="dChips"></div>
   <div class="lbl">Añadir precio</div>
   <div class="row"><input id="dIn" inputmode="decimal" placeholder="p. ej. 205,50" onkeydown="if(event.key==='Enter'){event.preventDefault();addIn()}">
    <button class="btn" onclick="addIn()">Añadir</button></div>
-  <div id="dQuickBox"><div class="lbl">O usa un nivel sugerido</div><div class="quick" id="dQuick"></div></div>
+  <div id="dQuickBox"><div class="lbl">O usa un nivel sugerido<i class="ih" data-h="Niveles sugeridos" tabindex="0">i</i></div><div class="quick" id="dQuick"></div></div>
   <div class="note" id="dNote"></div>
  </div>
  <div class="df"><button class="btn danger" id="dDel" onclick="clearAll()">Eliminar todas</button>
@@ -169,6 +175,22 @@ Muy bueno: el 15% (y como mucho un 5% por debajo de la media de 200 días). Exce
 <div class="toast" id="toast"></div>
 
 <script>
+const HELP={"Rompe máximo de 20 días": "Ha cerrado por encima de su precio más alto de las últimas 20 sesiones: fuerza compradora.", "Bandera alcista": "Tras una subida fuerte, el precio se toma un respiro en un rango estrecho; suele preceder a otra subida.", "Recupera media de 20 días": "El precio vuelve a cerrar por encima de su media de 20 días tras estar por debajo: posible fin de una caída corta.", "Sobrevendida (RSI < 30)": "Ha caído mucho y rápido (RSI por debajo de 30). Puede rebotar, pero también seguir cayendo.", "Rebote desde sobreventa": "Estaba sobrevendida y empieza a subir: el patrón más alineado con comprar en caídas.","Compañía": "Nombre y ticker. Pulsa el nombre para ver su historial, valoración y señales.", "Precio": "Último precio de Yahoo Finance (puede llevar unos minutos de retraso).", "Var.": "Cuánto ha subido o bajado hoy en dinero, frente al cierre de ayer.", "% día": "Variación de hoy en porcentaje frente al cierre de ayer.", "% 1 mes": "Variación de los últimos 21 días de bolsa (aprox. un mes).", "Desde máx. 52s": "Cuánto está por debajo de su precio más alto del último año. −30% = cotiza un 30% más barata que en su máximo.", "Resultados": "Fecha prevista de la próxima presentación de resultados. Ese día el precio suele moverse mucho.", "Niveles sugeridos": "Tres precios de compra calculados con los cierres del último año: cuanto más bajo, mejor oportunidad. Es análisis del precio, no un consejo.", "Aceptable": "Precio al que la acción estuvo así de barata o más solo el 35% de los días del último año.", "Muy bueno": "Precio al que estuvo así de barata solo el 15% de los días (y como mucho un 5% bajo la media de 200 días).", "Excelente": "Precio al que estuvo así de barata solo el 3% de los días: cerca del mínimo del año.", "Tus alertas": "Tus precios de aviso. Cuando el precio baja de uno, te llega un mensaje a Telegram. Morado = pendiente; naranja = ya alcanzado. Pulsa la campana para cambiarlas.", "Estado": "✅ tiene alertas pendientes · 🔔 el precio ya está por debajo de todas · — sin alertas.", "Con alerta activa": "Compañías con al menos una alerta que todavía no se ha alcanzado.", "Alcanzadas": "Compañías cuyo precio ya está por debajo de todas sus alertas.", "Sin alerta": "Compañías que sigues pero sin ningún precio de aviso.", "Noticias": "Titulares de Yahoo Finance de tus compañías en las últimas 48 h. Filtra por ticker con los botones.", "Sugerencias": "Compañías grandes de EE. UU. que no sigues y cuyo gráfico muestra un patrón interesante (sobreventa, recuperación de la media…). Pulsa una para ver su análisis.", "Alertas": "Precios a los que quieres que te avise Telegram. Avisa cuando el precio baja de ese valor (revisión cada 15 min con la bolsa abierta).", "Evolución del precio": "Gráfico del precio. Elige el periodo arriba y pasa el ratón para ver el valor en cada momento. Las líneas discontinuas son los niveles sugeridos.", "Rentabilidad": "Cuánto ha subido o bajado el precio en cada periodo. Pulsa una tarjeta para verlo en el gráfico.", "Cómo está ahora": "Situación técnica actual: dónde está el precio frente a sus máximos, mínimos y medias.", "Máx. 52 sem.": "Precio de cierre más alto del último año.", "Mín. 52 sem.": "Precio de cierre más bajo del último año.", "Máx. caída 5 años": "La mayor caída desde un máximo hasta un mínimo en los últimos 5 años. Indica cuánto puede llegar a bajar en una mala racha.", "Media anual 5 años": "Rentabilidad media por año en los últimos 5 años (crecimiento compuesto). Positivo y alto = suele subir a largo plazo.", "Volatilidad": "Cuánto se mueve el precio, en % anual. Menos de 25% = estable; más de 60% = movimientos muy bruscos.", "RSI 14": "Índice de fuerza relativa de los últimos 14 días (0–100). Menos de 30 = sobrevendida (ha caído mucho y rápido); más de 70 = sobrecomprada.", "Media 50 días": "Precio medio de los últimos 50 días: la tendencia a corto plazo.", "Media 200 días": "Precio medio de los últimos 200 días: la tendencia de fondo. Por encima = tendencia alcista; por debajo = bajista.", "Valoración": "Datos de la empresa (no del gráfico) según Yahoo Finance: si es cara o barata respecto a lo que gana, cuánto crece y cuánto debe.", "PER": "Precio / beneficio por acción de los últimos 12 meses: cuántos años de beneficio pagas al comprar. ≤15 barata · 15–25 razonable · >25 exigente · >40 cara. Depende del sector.", "PER futuro": "Igual que el PER pero con el beneficio que esperan los analistas para el próximo año. Si es menor que el PER actual, se espera que el beneficio crezca.", "PEG": "PER dividido entre el crecimiento esperado del beneficio. <1 = barata para lo que crece; >2 = cara para lo que crece.", "Precio / valor contable": "Precio frente al valor de lo que la empresa posee menos lo que debe. Útil sobre todo en bancos y aseguradoras (≈1 o menos = barata).", "Margen de beneficio": "De cada 100 que factura, cuánto le queda de beneficio neto. Negativo = pierde dinero.", "Crecimiento de ingresos": "Cuánto han crecido sus ventas frente al año anterior.", "Deuda / patrimonio": "Deuda total frente a los fondos propios. Más de 200% = muy endeudada (en bancos es normal que sea alto).", "Objetivo analistas": "Precio medio que esperan los analistas que cubren la empresa en 12 meses. Es una opinión, no una garantía.", "Señales": "Lista de comprobación: ✓ a favor, ✗ en contra, • dato neutro. El resumen de arriba cuenta las ✓ y las ✗. No es un consejo de inversión."};
+function ih(k){return HELP[k]?'<i class="ih" data-h="'+k+'" tabindex="0">i</i>':''}
+(function(){let hb=null;
+ function show(el){const t=HELP[el.dataset.h];if(!t)return;hide();hb=document.createElement('div');hb.className='hb';
+  hb.innerHTML='<b></b><span></span>';hb.children[0].textContent=el.dataset.h;hb.children[1].textContent=t;
+  (el.closest('dialog')||document.body).appendChild(hb);const r=el.getBoundingClientRect(),w=hb.offsetWidth,h=hb.offsetHeight;
+  let x=Math.min(Math.max(r.left+r.width/2-w/2,8),innerWidth-w-8),y=r.bottom+8;if(y+h>innerHeight-8)y=r.top-h-8;
+  const d=el.closest('dialog');if(d){const dr=d.getBoundingClientRect(),pr=hb.getBoundingClientRect();hb.style.left='0px';hb.style.top='0px';const o=hb.getBoundingClientRect();x-=o.left;y-=o.top}
+  hb.style.left=x+'px';hb.style.top=y+'px'}
+ function hide(){if(hb){hb.remove();hb=null}}
+ document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('.ih');if(el)show(el)});
+ document.addEventListener('mouseout',e=>{if(e.target.closest&&e.target.closest('.ih'))hide()});
+ document.addEventListener('focusin',e=>{if(e.target.classList&&e.target.classList.contains('ih'))show(e.target)});
+ document.addEventListener('focusout',hide);document.addEventListener('scroll',hide,true);
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.ih')){e.stopPropagation();e.preventDefault()}},true);
+})();
 const dlg=document.getElementById('dlg'), H={'Content-Type':'application/json','X-Dashboard':'1'};
 let F='all', cur=null;
 const fmt=v=>v>=1?v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}):v.toLocaleString('es-ES',{maximumFractionDigits:4});
@@ -324,26 +346,26 @@ async function openInfo(sym){document.getElementById('iName').textContent=sym;do
    ['Máx. caída 5 años',pc(j.max_drawdown_5y),'peor racha'],['Media anual 5 años',pc(j.cagr_5y),j.years+' años de datos'],
    ['Volatilidad',j.volatility.toFixed(0)+'%','anual'],['RSI 14',j.rsi==null?'–':j.rsi.toFixed(0),'<30 sobreventa · >70 sobrecompra'],
    ['Media 50 días',fmt(j.sma50),pc((j.price/j.sma50-1)*100)+' el precio'],['Media 200 días',fmt(j.sma200),pc((j.price/j.sma200-1)*100)+' el precio']]
-   .map(([a,b,c])=>'<div><span class="sub">'+a+'</span><b>'+b+'</b><span class="sub">'+c+'</span></div>').join('');
+   .map(([a,b,c])=>'<div><span class="sub">'+a+ih(a)+'</span><b>'+b+'</b><span class="sub">'+c+'</span></div>').join('');
   const V=j.valuation||{},n2=v=>v==null?'–':v.toLocaleString('es-ES',{maximumFractionDigits:2}),pct0=v=>v==null?'–':(v*100).toLocaleString('es-ES',{maximumFractionDigits:1})+'%';
   const VS=[['PER',n2(V.pe),V.pe==null?(V.eps!=null&&V.eps<=0?'pierde dinero':'sin dato'):V.pe<=15?'barata (≤15)':V.pe<=25?'razonable (15–25)':V.pe<=40?'exigente (25–40)':'cara (>40)'],
    ['PER futuro',n2(V.forward_pe),'con el beneficio esperado'],['PEG',n2(V.peg),'<1 barata para lo que crece · >2 cara'],
    ['Precio / valor contable',n2(V.pb),''],['Margen de beneficio',pct0(V.margin),''],['Crecimiento de ingresos',V.revenue_growth==null?'–':pc(V.revenue_growth*100),'último año'],
    ['Deuda / patrimonio',V.debt_equity==null?'–':n2(V.debt_equity)+'%',''],
    ['Objetivo analistas',V.target==null?'–':fmt(V.target),V.target==null?'':pc((V.target/j.price-1)*100)+' · '+(V.analysts||'?')+' analistas']]
-   .map(([a,b,c])=>'<div><span class="sub">'+a+'</span><b>'+b+'</b><span class="sub">'+c+'</span></div>').join('');
+   .map(([a,b,c])=>'<div><span class="sub">'+a+ih(a)+'</span><b>'+b+'</b><span class="sub">'+c+'</span></div>').join('');
   const G=j.signals.map(([k,t])=>'<li class="'+k+'"><span class="i">'+({good:'✓',bad:'✗',info:'•'}[k])+'</span><span></span></li>').join('');
   document.getElementById('iBody').innerHTML='<div class="seg">'+RANGES.filter(r=>j.charts&&j.charts[r[0]]).map(r=>'<button data-r="'+r[0]+'"'+(r[0]==='1y'?' class="on"':'')+'>'+r[1]+'</button>').join('')+'</div>'+
-   '<div class="lbl" style="margin-top:4px">Evolución del precio</div><div id="iChart"></div>'+
+   '<div class="lbl" style="margin-top:4px">Evolución del precio'+ih('Evolución del precio')+'</div><div id="iChart"></div>'+
    ((trr=>{my=trr?JSON.parse(trr.dataset.my||'{}'):{}})(document.querySelector('#t tbody tr[data-sym="'+sym+'"]')),'')+
-   (j.suggested?'<div class="lbl">Precios sugeridos para comprar (mismo cálculo que en la tabla; líneas discontinuas en el gráfico)</div><div class="lv3">'+
-    LV.map(([k,l,c])=>{const v=j.suggested[k],d=(v/j.price-1)*100;return '<div style="--lc:'+c+'" class="'+(j.price<=v?'in':'')+'"><span class="sub">'+l+'</span><b>'+fmt(v)+'</b><span class="sub">'+
+   (j.suggested?'<div class="lbl">Precios sugeridos para comprar (mismo cálculo que en la tabla; líneas discontinuas en el gráfico)'+ih('Niveles sugeridos')+'</div><div class="lv3">'+
+    LV.map(([k,l,c])=>{const v=j.suggested[k],d=(v/j.price-1)*100;return '<div style="--lc:'+c+'" class="'+(j.price<=v?'in':'')+'"><span class="sub">'+l+ih(l)+'</span><b>'+fmt(v)+'</b><span class="sub">'+
      (j.price<=v?'✓ el precio ya está en esta zona':pc(d)+' desde el precio actual')+'</span>'+
      (my[k]!=null?'<span class="mine-lv">🔔 tuya '+fmt(my[k])+'</span>':'')+'</div>'}).join('')+'</div>':'')+
-   '<div class="lbl">Rentabilidad</div><div class="rets">'+R+'</div>'+
-   '<div class="lbl">Cómo está ahora</div><div class="stats">'+S+'</div>'+
-   (V&&Object.keys(V).length?'<div class="lbl">Valoración (Yahoo Finance)</div><div class="stats">'+VS+'</div>':'')+
-   '<div class="lbl">¿Es buen momento para comprar en caída?</div><ul class="sigs">'+G+'</ul>';
+   '<div class="lbl">Rentabilidad'+ih('Rentabilidad')+'</div><div class="rets">'+R+'</div>'+
+   '<div class="lbl">Cómo está ahora'+ih('Cómo está ahora')+'</div><div class="stats">'+S+'</div>'+
+   (V&&Object.keys(V).length?'<div class="lbl">Valoración (Yahoo Finance)'+ih('Valoración')+'</div><div class="stats">'+VS+'</div>':'')+
+   '<div class="lbl">¿Es buen momento para comprar en caída?'+ih('Señales')+'</div><ul class="sigs">'+G+'</ul>';
   document.querySelectorAll('#iBody .sigs li span:last-child').forEach((el,i)=>el.textContent=j.signals[i][1]);
   const ch=document.getElementById('iChart');const C=j.charts||{'1y':j.chart_1y,'5y':j.chart_5y};drawChart(C['1y'],ch,j.suggested,'1y');
   const setR=r=>{if(!C[r])return;document.querySelectorAll('#iBody .seg button').forEach(x=>x.classList.toggle('on',x.dataset.r===r));
