@@ -147,7 +147,12 @@ document.querySelectorAll('time[data-iso]').forEach(t=>{const d=new Date(t.datas
 function newsFilter(b){document.querySelectorAll('.filters .pill').forEach(x=>x.classList.remove('on'));b.classList.add('on');
  let n=0;document.querySelectorAll('.news').forEach(a=>{const ok=!b.dataset.t||a.dataset.t===b.dataset.t;a.style.display=ok?'':'none';n+=ok});
  document.getElementById('ncount').textContent=n}
-fetch('/api/ping',{headers:H}).then(r=>{if(r.ok)document.body.classList.add('live')}).catch(()=>{});
+fetch('/api/ping',{headers:H}).then(r=>{if(r.ok){document.body.classList.add('live');watch()}}).catch(()=>{});
+/* reload when the server has new prices, unless a dialog is open or the user is typing */
+async function watch(){let v=null;setInterval(async()=>{try{const j=await (await fetch('/api/version')).json();
+ if(v!==null&&j.v!==v&&!dlg.open&&document.activeElement.tagName!=='INPUT'){sessionStorage.scroll=scrollY;sessionStorage.q=document.getElementById('q').value;location.reload()}v=j.v}catch(e){}},30000)}
+if(sessionStorage.scroll){scrollTo(0,+sessionStorage.scroll);sessionStorage.removeItem('scroll')}
+if(sessionStorage.q){document.getElementById('q').value=sessionStorage.q;sessionStorage.removeItem('q');filt()}
 
 /* ---- alert dialog ---- */
 function num(t){t=String(t).trim().replace(/\s/g,'');if(/,\d{1,4}$/.test(t))t=t.replace(/\./g,'').replace(',','.');else t=t.replace(/,/g,'');return Number(t)}

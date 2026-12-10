@@ -21,6 +21,40 @@ import levels as levels_mod  # noqa: E402
 
 COMPANIES, LEVELS, PAGE = "trader/companies.json", "trader/levels.json", "dashboard.html"
 LOCK = threading.Lock()
+VERSION = {"n": 0}
+OPEN_EVERY = int(os.environ.get("DASH_REFRESH", 5 * 60))
+CLOSED_EVERY, NEWS_EVERY = 60 * 60, 15 * 60
+
+
+def market_open():
+    sys.path.insert(0, os.path.join(HERE, "..", ".claude", "skills", "trader-alerts"))
+    import datetime as dt
+    import alerts  # the skill knows NYSE hours and holidays
+    return alerts.market_status(dt.datetime.now(dt.timezone.utc))["open"]
+
+
+def refresher():
+    """Refresh prices every 5 min while the NYSE is open (hourly when closed), news every 15 min."""
+    import time
+    last_news = time.time()
+    while True:
+        try:
+            is_open = market_open()
+        except Exception:
+            is_open = True
+        time.sleep(OPEN_EVERY if is_open else CLOSED_EVERY)
+        news = time.time() - last_news >= NEWS_EVERY
+        try:
+            subprocess.run([sys.executable, os.path.join(HERE, "levels.py")], check=False,
+                           stdout=subprocess.DEVNULL)
+            with LOCK:
+                rebuild(news=news)
+                VERSION["n"] += 1
+            if news:
+                last_news = time.time()
+            print("refrescado %s(%s)" % ("con noticias " if news else "", time.strftime("%H:%M")))
+        except Exception as e:
+            print("error al refrescar: %s" % e)
 
 
 def load(path, default):
@@ -104,6 +138,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("X-Dashboard") == "1"
 
     def do_GET(self):
+        if self.path == "/api/version":
+            return self._json(200, {"v": VERSION["n"]})
         if self.path == "/api/ping":
             return self._json(200 if self._trusted() else 403, {"ok": self._trusted()})
         if self.path.split("?")[0] in ("/", "/dashboard.html"):
@@ -133,6 +169,7 @@ class Handler(BaseHTTPRequestHandler):
                 c = (add_company if self.path == "/api/add" else set_alerts)(sym, prices)
                 sync()
                 rebuild()
+                VERSION["n"] += 1
             print("%s %s -> %s" % (self.path, sym, c["alerts"]))
             self._json(200, {"ok": True, "alerts": c["alerts"]})
         except (ValueError, KeyError, RuntimeError) as e:
@@ -160,6 +197,7 @@ def main():
     print("Dashboard en %s  (Ctrl+C para salir)" % url)
     if not a.no_browser:
         webbrowser.open(url)
+    threading.Thread(target=refresher, daemon=True).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
