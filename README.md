@@ -49,10 +49,20 @@ Add `"rearm": true` to `above`/`below` to ring again after the price goes back. 
 ## Local dashboard
 
 ```bash
-mkdir trader
-cp examples/watchlist.example.json trader/watchlist.json   # then edit
-cp examples/alerts.example.json trader/alerts.json         # then edit
-python scripts/dashboard.py
+pip install openpyxl pynacl
+python scripts/import_xlsx.py path/to/alertas.xlsx   # sheet 1 = companies, sheet 2 = your alerts
+python scripts/sync_secrets.py                       # push the alerts to the GitHub secrets
+python scripts/dashboard.py                          # build and open dashboard.html
 ```
+
+The table shows price, day / 1-month change, distance from the 52-week high, next earnings date,
+three suggested buy levels and whether each company still has an alert waiting.
+
+Suggested levels come from the stock's own last 12 months of daily closes (`scripts/levels.py`):
+**aceptable** = 35th percentile, **muy bueno** = 15th percentile (at most 5% under the 200-day average),
+**excelente** = 3rd percentile, near the 52-week low. Technical only, not advice.
+
+Your alert prices map to levels like this: 1 alert = excelente; 2 = muy bueno + excelente;
+3 = aceptable + muy bueno + excelente.
 
 With Claude Code open in this folder you can also use the skills directly, e.g. `/trader-analyst AAPL`.
