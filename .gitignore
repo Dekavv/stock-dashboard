@@ -1,0 +1,4 @@
+# Private data: your real watchlist, alerts, prices and state never go to the public repo
+trader/
+dashboard.html
+__pycache__/

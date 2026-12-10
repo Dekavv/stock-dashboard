@@ -1,0 +1,50 @@
+name: price-alerts
+
+on:
+  schedule:
+    - cron: "*/15 13-21 * * 1-5"   # every 15 min, Mon-Fri, around NYSE hours (UTC)
+  workflow_dispatch:
+
+concurrency: price-alerts
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore alert state (so each alert rings once)
+        uses: actions/cache/restore@v4
+        with:
+          path: trader/state
+          key: alerts-state-${{ github.run_id }}
+          restore-keys: alerts-state-
+      - name: Load private rules from secrets
+        env:
+          ALERTS_JSON: ${{ secrets.ALERTS_JSON }}
+        run: python scripts/load_private.py
+      - name: Check prices
+        id: check
+        run: |
+          set +e
+          python .claude/skills/trader-alerts/alerts.py check > out.txt 2>&1
+          code=$?
+          cat out.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ $code -gt 1 ]; then exit $code; fi
+          exit 0
+      - name: Send to Telegram
+        if: steps.check.outputs.code == '0'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: grep '^ALERT' out.txt | python scripts/notify.py --title "🔔 Price alert"
+      - name: Save alert state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: trader/state
+          key: alerts-state-${{ github.run_id }}

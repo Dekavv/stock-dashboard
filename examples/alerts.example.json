@@ -1,0 +1,7 @@
+{
+  "rules": [
+    {"id": "demo-above", "symbol": "AAPL", "type": "above", "price": 400, "note": "example only", "rearm": true},
+    {"id": "demo-below", "symbol": "AAPL", "type": "below", "price": 300, "note": "example only", "rearm": true},
+    {"id": "demo-move", "symbol": "MSFT", "type": "pct_move", "pct": 5}
+  ]
+}

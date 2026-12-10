@@ -1,0 +1,6 @@
+{
+  "hits": [
+    {"symbol": "AAPL", "name": "Apple (example)"},
+    {"symbol": "MSFT", "name": "Microsoft (example)"}
+  ]
+}

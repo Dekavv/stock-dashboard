@@ -1,0 +1,53 @@
+name: daily-digest
+
+on:
+  schedule:
+    - cron: "0 13 * * 1-5"   # 13:00 UTC, before the NYSE opens
+  workflow_dispatch:
+
+concurrency: daily-digest
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore news state (so each headline is sent once)
+        uses: actions/cache/restore@v4
+        with:
+          path: trader/state
+          key: digest-state-${{ github.run_id }}
+          restore-keys: digest-state-
+      - name: Load private watchlist from secrets
+        env:
+          WATCHLIST_JSON: ${{ secrets.WATCHLIST_JSON }}
+        run: python scripts/load_private.py
+      - name: News for the watchlist
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: |
+          python .claude/skills/trader-news/news.py --hours 24 > news.txt 2>&1 || true
+          cat news.txt
+      - name: Suggestions (daily chart setups across US stocks)
+        run: |
+          python .claude/skills/trader-scanner/scan.py universe > /dev/null 2>&1 || true
+          python .claude/skills/trader-scanner/scan.py daily --min-price 10 --min-volume 2000000 \
+            --out trader/suggestions.json --show 15 --quiet > scan.txt 2>&1 || true
+          cat scan.txt
+      - name: Send to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          { echo "📰 NEWS"; cat news.txt; echo; echo "💡 SUGGESTIONS (chart setups, not advice)"; cat scan.txt; } \
+            | python scripts/notify.py --title "Daily digest"
+      - name: Save news state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: trader/state
+          key: digest-state-${{ github.run_id }}
