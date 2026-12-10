@@ -69,6 +69,9 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
 .seg button{border:0;background:none;color:var(--mut);padding:4px 12px;cursor:pointer;font:inherit;font-size:12px}
 .seg button.on{background:var(--acc2);color:var(--acc);font-weight:600}
 .chart{width:100%;height:190px;display:block;margin-top:8px} .chart text{font-size:10px;fill:var(--mut)}
+.lv3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.lv3 div{background:var(--card2);border-radius:9px;padding:8px 10px;border-left:3px solid var(--lc)} .lv3 b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.lv3 .in{background:var(--hl)}
 .rets{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
 .rets div,.stats div{background:var(--card2);border-radius:9px;padding:8px 10px} .rets b,.stats b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
@@ -250,7 +253,9 @@ async function getInfo(sym){if(infoCache[sym])return infoCache[sym];
  const r=await fetch('/api/info?sym='+encodeURIComponent(sym),{headers:H});const j=await r.json();if(!r.ok)throw new Error(j.error);return infoCache[sym]=j}
 const pc=v=>v==null?'–':(v>0?'+':'')+v.toLocaleString('es-ES',{maximumFractionDigits:1})+'%';
 const cls=v=>v==null?'':v>0?'up':v<0?'down':'';
-function drawChart(pts,el){const W=700,Hh=190,P=28;const ys=pts.map(p=>p[1]),mn=Math.min(...ys),mx=Math.max(...ys);
+const LV=[['aceptable','Aceptable','#60a5fa'],['muy_bueno','Muy bueno','#a78bfa'],['excelente','Excelente','#34d399']];
+function drawChart(pts,el,sug){const W=700,Hh=190,P=28;const ys=pts.map(p=>p[1]);let mn=Math.min(...ys);const mx=Math.max(...ys);
+ if(sug)mn=Math.min(mn,...LV.map(l=>sug[l[0]]));
  const x=i=>P+(W-P*2)*i/(pts.length-1),y=v=>12+(Hh-34)*(1-(v-mn)/((mx-mn)||1));
  const line=pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p[1]).toFixed(1)).join(' ');
  const up=ys[ys.length-1]>=ys[0],col=up?'var(--up)':'var(--down)';
@@ -259,6 +264,7 @@ function drawChart(pts,el){const W=700,Hh=190,P=28;const ys=pts.map(p=>p[1]),mn=
   '<stop offset="0" stop-color="'+col+'" stop-opacity=".25"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>'+
   '<path d="'+line+' L'+x(pts.length-1)+' '+(Hh-22)+' L'+P+' '+(Hh-22)+' Z" fill="url(#g)"/>'+
   '<path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="2" vector-effect="non-scaling-stroke"/>'+
+  (sug?LV.map(([k,l,c])=>'<line x1="'+P+'" x2="'+(W-P)+'" y1="'+y(sug[k])+'" y2="'+y(sug[k])+'" stroke="'+c+'" stroke-dasharray="5 4" stroke-width="1.5"><title>'+l+' '+fmt(sug[k])+'</title></line>'+'<line x1="0" x2="0" y1="0" y2="0" vector-effect="non-scaling-stroke"/>').join(''):'')+
   '<text x="'+P+'" y="'+(Hh-6)+'">'+d(pts[0][0])+'</text><text x="'+(W-P)+'" y="'+(Hh-6)+'" text-anchor="end">'+d(pts[pts.length-1][0])+'</text>'+
   '<text x="'+(W-P)+'" y="10" text-anchor="end">máx '+fmt(mx)+'</text><text x="'+(W-P)+'" y="'+(Hh-26)+'" text-anchor="end">mín '+fmt(mn)+'</text></svg>'}
 async function openInfo(sym){document.getElementById('iName').textContent=sym;document.getElementById('iSym').textContent='';
@@ -280,13 +286,16 @@ async function openInfo(sym){document.getElementById('iName').textContent=sym;do
   const G=j.signals.map(([k,t])=>'<li class="'+k+'"><span class="i">'+({good:'✓',bad:'✗',info:'•'}[k])+'</span><span></span></li>').join('');
   document.getElementById('iBody').innerHTML='<div class="seg"><button class="on" data-r="1y">1 año</button><button data-r="5y">5 años</button></div>'+
    '<div class="lbl" style="margin-top:4px">Evolución del precio</div><div id="iChart"></div>'+
+   (j.suggested?'<div class="lbl">Precios sugeridos para comprar (mismo cálculo que en la tabla; líneas discontinuas en el gráfico)</div><div class="lv3">'+
+    LV.map(([k,l,c])=>{const v=j.suggested[k],d=(v/j.price-1)*100;return '<div style="--lc:'+c+'" class="'+(j.price<=v?'in':'')+'"><span class="sub">'+l+'</span><b>'+fmt(v)+'</b><span class="sub">'+
+     (j.price<=v?'✓ el precio ya está en esta zona':pc(d)+' desde el precio actual')+'</span></div>'}).join('')+'</div>':'')+
    '<div class="lbl">Rentabilidad</div><div class="rets">'+R+'</div>'+
    '<div class="lbl">Cómo está ahora</div><div class="stats">'+S+'</div>'+
    '<div class="lbl">¿Es buen momento para comprar en caída?</div><ul class="sigs">'+G+'</ul>';
   document.querySelectorAll('#iBody .sigs li span:last-child').forEach((el,i)=>el.textContent=j.signals[i][1]);
-  const ch=document.getElementById('iChart');drawChart(j.chart_1y,ch);
+  const ch=document.getElementById('iChart');drawChart(j.chart_1y,ch,j.suggested);
   document.querySelectorAll('#iBody .seg button').forEach(bt=>bt.onclick=()=>{document.querySelectorAll('#iBody .seg button').forEach(x=>x.classList.remove('on'));
-   bt.classList.add('on');drawChart(bt.dataset.r==='1y'?j.chart_1y:j.chart_5y,ch)});
+   bt.classList.add('on');drawChart(bt.dataset.r==='1y'?j.chart_1y:j.chart_5y,ch,j.suggested)});
   const tr=document.querySelector('#t tbody tr[data-sym="'+sym+'"]');const f=document.getElementById('iFollow');
   f.textContent=tr?'🔔 Gestionar alertas':'+ Añadir a mi lista';f.disabled=false;
   f.onclick=async()=>{if(tr){info.close();openDlg(tr.querySelector('.btn-ic'));return}
