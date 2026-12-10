@@ -15,6 +15,7 @@ import webbrowser
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.join(".claude", "skills")
 OUT = "dashboard.html"
+NEWS_CACHE = "trader/news.json"
 LEVELS = ("aceptable", "muy_bueno", "excelente")
 
 
@@ -87,11 +88,14 @@ def company_rows(companies, levels):
         mine_txt = " / ".join(money(a) for a in c.get("alerts", [])) or "—"
         warn = "" if lv["reliable"] else " <span class='warn' title='Solo %d días de historial: niveles poco fiables'>⚠</span>" % lv["days"]
         rows.append(
-            "<tr data-alert='%s'><td><b>%s</b>%s<br><small>%s</small></td>"
+            "<tr data-alert='%s' data-sym='%s' data-alerts='%s'><td><b>%s</b>%s<br><small>%s</small></td>"
             "<td class='num' data-v='%s'><b>%s</b></td>%s%s%s"
             "<td class='num' data-v='%s'>%.1f%%</td><td data-v='%s'>%s</td>%s"
-            "<td class='num' data-v='%s'>%s</td><td class='center' data-v='%s' title='%s'>%s</td></tr>" % (
-                state, esc(c["name"]), warn, esc(sym), p, money(p),
+            "<td class='num' data-v='%s'><span class='mine'>%s</span> "
+            "<span class='live-only'><button class='ic' onclick='edit(this)' title='Editar alertas'>✏️</button>"
+            "<button class='ic' onclick='del(this)' title='Eliminar alertas'>🗑</button></span></td>"
+            "<td class='center' data-v='%s' title='%s'>%s</td></tr>" % (
+                state, esc(sym), esc(json.dumps(c.get("alerts", []))), esc(c["name"]), warn, esc(sym), p, money(p),
                 signed(lv["change"], money_fmt=True), signed(lv["change_pct"], "%"), signed(lv["month_pct"], "%"),
                 lv["from_high_pct"], lv["from_high_pct"], esc(sort_date(c.get("earnings"))),
                 esc(c.get("earnings") or "-"), "".join(cells),
@@ -110,7 +114,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-open", action="store_true")
     ap.add_argument("--no-refresh", action="store_true", help="reuse trader/levels.json")
-    ap.add_argument("--no-news", action="store_true")
+    ap.add_argument("--no-news", action="store_true", help="reuse the last news (trader/news.json)")
     a = ap.parse_args()
 
     companies = load("trader/companies.json", {}).get("companies", [])
@@ -121,11 +125,14 @@ def main():
     lv = load("trader/levels.json", {})
     levels = lv.get("levels", {})
 
-    news = {}
+    news = load(NEWS_CACHE, {}) if a.no_news else {}
     if not a.no_news:
         tickers = [c["yahoo"] for c in companies if c.get("yahoo") and not c["yahoo"].startswith("^")]
         news = run_json([os.path.join(SKILLS, "trader-news", "news.py"), "--tickers"] + tickers +
                         ["--hours", "48", "--all", "--dry-run", "--no-moves", "--json"])
+        if news:
+            with open(NEWS_CACHE, "w", encoding="utf-8") as fh:
+                json.dump(news, fh)
     items = sorted(news.get("items", []), key=lambda i: i.get("time") or "", reverse=True)[:60]
     news_html = "".join(
         "<li><span class='tag'>%s</span> <a href='%s' target='_blank' rel='noopener'>%s</a> "
@@ -147,7 +154,7 @@ def main():
             counts[alert_status(levels[c["yahoo"]]["price"], c.get("alerts", []))[0]] += 1
 
     page = TEMPLATE % {
-        "updated": esc(lv.get("updated", "").replace("T", " ")),
+        "updated": esc(lv.get("updated", "")),
         "rows": company_rows(companies, levels),
         "on": counts["on"] + counts["part"], "hit": counts["hit"], "none": counts["none"],
         "news": news_html, "sugg": sugg_html,
@@ -176,15 +183,20 @@ td,th{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th.grp{text-align:center;border-bottom:2px solid var(--line)} .num{text-align:right;font-variant-numeric:tabular-nums} .center{text-align:center}
 .up{color:var(--up)} .down{color:var(--down)} .lvl.reached{background:var(--hl);font-weight:600}
 .warn{color:#d48806;cursor:help} .tag{font-size:12px;padding:1px 6px;border-radius:4px;background:#8882}
+.live-only{display:none!important} body.live .live-only{display:inline-flex!important;gap:6px}
+.ic{border:0;background:none;cursor:pointer;padding:0 2px;font-size:13px} .ic:hover{transform:scale(1.2)}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(380px,1fr))} ul{padding-left:18px;margin:0} li{margin:6px 0}
 </style></head><body>
-<h1>Stock dashboard</h1><div class="mut">Precios de Yahoo, actualizados %(updated)s UTC. Datos con retraso; no es asesoramiento financiero.</div>
+<h1>Stock dashboard</h1><div class="mut">Precios de Yahoo, actualizados <b id="upd" data-iso="%(updated)s">%(updated)s</b>. Datos con retraso; no es asesoramiento financiero.</div>
 <div class="card" style="margin-top:14px">
 <div class="bar"><input id="q" placeholder="Buscar…" oninput="filt()">
 <button class="on" data-f="all" onclick="setf(this)">Todas</button>
 <button data-f="on" onclick="setf(this)">✅ Con alerta activa (%(on)s)</button>
 <button data-f="hit" onclick="setf(this)">🔔 Alcanzadas (%(hit)s)</button>
 <button data-f="none" onclick="setf(this)">— Sin alerta (%(none)s)</button>
+<span class="live-only"><input id="nsym" placeholder="Ticker (p. ej. KO)" size="12">
+<input id="nal" placeholder="Alertas: 60; 55" size="14"><button onclick="add()">➕ Añadir</button></span>
+<span id="msg" class="mut"></span>
 <label class="mut" style="margin-left:auto">Ordenar por
 <select id="sort" onchange="applySort()">
 <option value="3:1" selected>%% día (menor a mayor)</option><option value="3:0">%% día (mayor a menor)</option>
@@ -219,7 +231,28 @@ function sortBy(i,asc){const tb=document.querySelector('#t tbody');const rows=[.
   if(isNaN(nx)!==isNaN(ny))return isNaN(nx)?1:-1;
   const c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));return asc?c:-c});
  rows.forEach(r=>tb.appendChild(r))}
-function applySort(){const [i,a]=document.getElementById('sort').value.split(':');sortBy(+i,a==='1')}
+function applySort(){const el=document.getElementById('sort');localStorage.sortDash=el.value;const [i,a]=el.value.split(':');sortBy(+i,a==='1')}
+if(localStorage.sortDash)document.getElementById('sort').value=localStorage.sortDash;
+const upd=document.getElementById('upd');if(upd.dataset.iso){const d=new Date(upd.dataset.iso);
+ if(!isNaN(d))upd.textContent=d.toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})+' (tu hora)'}
+const H={'Content-Type':'application/json','X-Dashboard':'1'};
+fetch('/api/ping',{headers:H}).then(r=>r.ok&&document.body.classList.add('live')).catch(()=>{});
+function msg(t){document.getElementById('msg').textContent=t}
+function parse(t){return t.split(/;|\\/|,\\s+|\\s+/).map(x=>x.trim().replace(',','.')).filter(Boolean).map(Number)}
+async function save(sym,alerts,url){msg('Guardando y subiendo a GitHub…');
+ const r=await fetch(url||'/api/alerts',{method:'POST',headers:H,body:JSON.stringify({symbol:sym,alerts})});
+ const j=await r.json().catch(()=>({error:'respuesta no válida'}));
+ if(!r.ok||j.error){msg('Error: '+(j.error||r.status));return}
+ location.reload()}
+function edit(b){const tr=b.closest('tr'),td=b.closest('td');const cur=JSON.parse(tr.dataset.alerts);
+ td.innerHTML="<input size='12' value='"+cur.join('; ')+"'> <button class='ic' title='Guardar'>💾</button><button class='ic' title='Cancelar'>✖</button>";
+ const [inp,ok,no]=td.querySelectorAll('input,button');inp.focus();
+ const go=()=>{const v=parse(inp.value);if(v.some(isNaN)){msg('Precio no válido: usa números separados por ;');return}save(tr.dataset.sym,v)};
+ ok.onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go();if(e.key==='Escape')location.reload()};no.onclick=()=>location.reload()}
+function del(b){const tr=b.closest('tr');if(confirm('¿Eliminar todas las alertas de '+tr.dataset.sym+'?'))save(tr.dataset.sym,[])}
+function add(){const s=document.getElementById('nsym').value.trim().toUpperCase();const v=parse(document.getElementById('nal').value);
+ if(!s){msg('Escribe un ticker');return} if(v.some(isNaN)){msg('Precio no válido: usa números separados por ;');return}
+ save(s,v,'/api/add')}
 document.querySelectorAll('#t thead tr:last-child th').forEach((th,i)=>{let asc=false;th.onclick=()=>{asc=!asc;sortBy(i,asc)}});
 applySort();
 </script></body></html>"""

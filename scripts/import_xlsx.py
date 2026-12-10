@@ -18,7 +18,6 @@ import sys
 import urllib.parse
 import urllib.request
 
-import openpyxl
 
 OUT = "trader/companies.json"
 UA = {"User-Agent": "Mozilla/5.0 (compatible; stock-dashboard)"}
@@ -62,7 +61,25 @@ def header_index(row, *names):
     return None
 
 
+def set_alerts(c, prices):
+    """Store alert prices (high to low, no duplicates) and map them to the three levels."""
+    a = sorted({round(float(p), 4) for p in prices}, reverse=True)
+    names = {1: ["excelente"], 2: ["muy_bueno", "excelente"]}.get(len(a), ["aceptable", "muy_bueno", "excelente"])
+    lv = {}
+    if a:
+        top = a[:-3] if len(a) > 3 else []
+        rest = a[len(top):]
+        for k, p in zip(names[-len(rest):], rest):
+            lv[k] = p
+        if top:
+            lv["extra"] = top
+    c["alerts"] = a
+    c["my_levels"] = lv
+    return c
+
+
 def main(path):
+    import openpyxl
     wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
     s1, s2 = wb.worksheets[0], wb.worksheets[1]
 
@@ -108,18 +125,7 @@ def main(path):
                 current["alerts"].append(price)
 
     for c in companies:
-        a = sorted(c["alerts"], reverse=True)
-        names = {1: ["excelente"], 2: ["muy_bueno", "excelente"]}.get(len(a), ["aceptable", "muy_bueno", "excelente"])
-        lv = {}
-        if a:
-            top = a[:-3] if len(a) > 3 else []
-            rest = a[len(top):]
-            for k, p in zip(names[-len(rest):], rest):
-                lv[k] = p
-            if top:
-                lv["extra"] = top
-        c["alerts"] = a
-        c["my_levels"] = lv
+        set_alerts(c, c["alerts"])
 
     os.makedirs("trader", exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:

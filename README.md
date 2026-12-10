@@ -52,8 +52,13 @@ Add `"rearm": true` to `above`/`below` to ring again after the price goes back. 
 pip install openpyxl pynacl
 python scripts/import_xlsx.py path/to/alertas.xlsx   # sheet 1 = companies, sheet 2 = your alerts
 python scripts/sync_secrets.py                       # push the alerts to the GitHub secrets
-python scripts/dashboard.py                          # build and open dashboard.html
+python scripts/server.py                             # open the dashboard with editable alerts
 ```
+
+`scripts/server.py` serves the page on http://127.0.0.1:8765 (this PC only). From the table you can
+edit (✏️), delete (🗑) or add (➕ ticker + prices) alerts: each change updates `trader/companies.json`
+and the GitHub secrets at once. Re-importing the Excel overwrites those edits.
+`python scripts/dashboard.py` still builds a read-only `dashboard.html`.
 
 The table shows price, day / 1-month change, distance from the 52-week high, next earnings date,
 three suggested buy levels and whether each company still has an alert waiting.
