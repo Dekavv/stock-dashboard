@@ -18,6 +18,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import import_xlsx  # noqa: E402  (set_alerts)
 import levels as levels_mod  # noqa: E402
+import company_info  # noqa: E402
+import time  # noqa: E402
+import urllib.parse  # noqa: E402
+
+INFO_CACHE = {}
 
 COMPANIES, LEVELS, PAGE = "trader/companies.json", "trader/levels.json", "dashboard.html"
 LOCK = threading.Lock()
@@ -138,6 +143,24 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("X-Dashboard") == "1"
 
     def do_GET(self):
+        url = urllib.parse.urlparse(self.path)
+        qs = urllib.parse.parse_qs(url.query)
+        if url.path in ("/api/search", "/api/info"):
+            if not self._trusted():
+                return self._json(403, {"error": "no permitido"})
+            try:
+                if url.path == "/api/search":
+                    q = (qs.get("q") or [""])[0].strip()[:40]
+                    return self._json(200, {"results": company_info.search(q) if len(q) >= 2 else []})
+                sym = (qs.get("sym") or [""])[0].strip().upper()[:15]
+                hit = INFO_CACHE.get(sym)
+                if not hit or time.time() - hit[0] > 600:
+                    i = company_info.info(sym)
+                    i["suggested"] = levels_mod.analyse(levels_mod.chart(sym))["suggested"]
+                    hit = INFO_CACHE[sym] = (time.time(), i)
+                return self._json(200, hit[1])
+            except Exception as e:
+                return self._json(502, {"error": "Yahoo no respondió para esa consulta (%s)" % type(e).__name__})
         if self.path == "/api/version":
             return self._json(200, {"v": VERSION["n"]})
         if self.path == "/api/ping":

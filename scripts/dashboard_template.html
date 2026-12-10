@@ -55,6 +55,28 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
 .quick button{padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);cursor:pointer;color:var(--fg);font:inherit;text-align:left}
 .quick button:hover{border-color:var(--acc)} .quick b{display:block;font-variant-numeric:tabular-nums}
 .note{font-size:12px;color:var(--warn);margin-top:8px;min-height:16px}
+.co.link{cursor:pointer} .co.link:hover{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+.sg{cursor:pointer;border-radius:10px;margin:0 -4px;padding:12px 8px} .sg:hover{background:var(--card2)}
+.ac{position:relative} .aclist{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);
+ border-radius:10px;box-shadow:0 10px 30px #0004;z-index:5;max-height:280px;overflow-y:auto;display:none}
+.aclist.show{display:block} .aci{display:flex;gap:10px;align-items:center;padding:9px 12px;cursor:pointer}
+.aci:hover,.aci.sel{background:var(--card2)} .aci b{min-width:70px} .aci .sub{margin-left:auto;white-space:nowrap}
+.picked{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--card2)}
+#info{width:min(760px,96vw)} #info .db{max-height:72vh;overflow-y:auto}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;margin-left:8px;vertical-align:middle}
+.badge.good{background:#12804a22;color:var(--up)} .badge.bad{background:#c8323c22;color:var(--down)} .badge.mixed{background:#f59e0b22;color:var(--warn)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;float:right}
+.seg button{border:0;background:none;color:var(--mut);padding:4px 12px;cursor:pointer;font:inherit;font-size:12px}
+.seg button.on{background:var(--acc2);color:var(--acc);font-weight:600}
+.chart{width:100%;height:190px;display:block;margin-top:8px} .chart text{font-size:10px;fill:var(--mut)}
+.rets{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.rets div,.stats div{background:var(--card2);border-radius:9px;padding:8px 10px} .rets b,.stats b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.sigs{list-style:none;padding:0;margin:6px 0 0} .sigs li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.sigs li:last-child{border:0} .sigs .i{width:20px;text-align:center;font-weight:700}
+.sigs .good .i{color:var(--up)} .sigs .bad .i{color:var(--down)} .sigs .info .i{color:var(--mut)}
+.loading{padding:60px;text-align:center;color:var(--mut)}
+@media(max-width:640px){.rets{grid-template-columns:repeat(3,1fr)}.stats{grid-template-columns:repeat(2,1fr)}}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;
  font-weight:500;opacity:0;transition:opacity .2s;pointer-events:none} .toast.show{opacity:1}
 </style></head><body>
@@ -103,8 +125,10 @@ Muy bueno: el 15% (y como mucho un 5% por debajo de la media de 200 días). Exce
 <dialog id="dlg">
  <div class="dh"><button class="x" onclick="dlg.close()" aria-label="Cerrar">×</button>
   <div id="dTitle"><div class="co" id="dName"></div><div class="sub" id="dSym"></div></div>
-  <div id="dNew" style="display:none"><div class="lbl" style="margin-top:0">Ticker</div>
-   <div class="row"><input id="dTicker" placeholder="p. ej. KO, BRK-B, BTC-USD" oninput="this.value=this.value.toUpperCase()"></div></div>
+  <div id="dNew" style="display:none"><div class="lbl" style="margin-top:0">Compañía</div>
+   <div class="ac row"><input id="dTicker" autocomplete="off" placeholder="Escribe el nombre o el ticker: pepsi, KO…" oninput="acInput()" onkeydown="acKey(event)">
+    <div class="aclist" id="aclist"></div></div>
+   <div class="picked" id="dPicked" style="display:none"></div></div>
   <div id="dPriceBox" style="margin-top:10px"><span class="sub">Precio actual</span> <span class="price-big" id="dPrice"></span></div>
  </div>
  <div class="db">
@@ -119,6 +143,14 @@ Muy bueno: el 15% (y como mucho un 5% por debajo de la media de 200 días). Exce
  <div class="df"><button class="btn danger" id="dDel" onclick="clearAll()">Eliminar todas</button>
   <span style="flex:1"></span><button class="btn" onclick="dlg.close()">Cancelar</button>
   <button class="btn pri" id="dSave" onclick="saveDlg()">Guardar</button></div>
+</dialog>
+<dialog id="info">
+ <div class="dh"><button class="x" onclick="info.close()" aria-label="Cerrar">×</button>
+  <div class="co" style="font-size:17px"><span id="iName"></span><span id="iBadge" class="badge"></span></div>
+  <div class="sub" id="iSym"></div></div>
+ <div class="db" id="iBody"></div>
+ <div class="df"><span class="sub" style="align-self:center">Resumen del precio histórico; no es asesoramiento financiero.</span><span style="flex:1"></span>
+  <button class="btn" onclick="info.close()">Cerrar</button><button class="btn pri" id="iFollow">Crear alerta</button></div>
 </dialog>
 <div class="toast" id="toast"></div>
 
@@ -150,7 +182,7 @@ function newsFilter(b){document.querySelectorAll('.filters .pill').forEach(x=>x.
 fetch('/api/ping',{headers:H}).then(r=>{if(r.ok){document.body.classList.add('live');watch()}}).catch(()=>{});
 /* reload when the server has new prices, unless a dialog is open or the user is typing */
 async function watch(){let v=null;setInterval(async()=>{try{const j=await (await fetch('/api/version')).json();
- if(v!==null&&j.v!==v&&!dlg.open&&document.activeElement.tagName!=='INPUT'){sessionStorage.scroll=scrollY;sessionStorage.q=document.getElementById('q').value;location.reload()}v=j.v}catch(e){}},30000)}
+ if(v!==null&&j.v!==v&&!dlg.open&&!info.open&&document.activeElement.tagName!=='INPUT'){sessionStorage.scroll=scrollY;sessionStorage.q=document.getElementById('q').value;location.reload()}v=j.v}catch(e){}},30000)}
 if(sessionStorage.scroll){scrollTo(0,+sessionStorage.scroll);sessionStorage.removeItem('scroll')}
 if(sessionStorage.q){document.getElementById('q').value=sessionStorage.q;sessionStorage.removeItem('q');filt()}
 
@@ -181,16 +213,96 @@ function openNew(sym){const tr=sym&&document.querySelector('#t tbody tr[data-sym
  cur={sym:'',isNew:true,price:0,alerts:[]};
  document.getElementById('dTitle').style.display='none';document.getElementById('dNew').style.display='';
  document.getElementById('dPriceBox').style.display='none';document.getElementById('dQuickBox').style.display='none';
- document.getElementById('dTicker').value=sym||'';document.getElementById('dIn').value='';
- render();dlg.showModal();document.getElementById(sym?'dIn':'dTicker').focus()}
+ document.getElementById('dTicker').value='';document.getElementById('dIn').value='';
+ document.getElementById('dPicked').style.display='none';acShow([]);
+ render();dlg.showModal();document.getElementById('dTicker').focus();
+ if(sym){acItems=[{symbol:sym,name:sym,exchange:''}];acPick(0)}}
 async function saveDlg(){const pend=document.getElementById('dIn').value.trim();if(pend&&!addPrice(num(pend)))return;
- const sym=cur.isNew?document.getElementById('dTicker').value.trim().toUpperCase():cur.sym;
- if(!sym){toast('Escribe un ticker');return}
+ const sym=cur.sym||(cur.isNew?document.getElementById('dTicker').value.trim().toUpperCase():'');
+ if(!sym){toast('Busca y elige una compañía de la lista');return}
  const btn=document.getElementById('dSave');btn.disabled=true;btn.textContent='Guardando…';
  try{const r=await fetch(cur.isNew?'/api/add':'/api/alerts',{method:'POST',headers:H,body:JSON.stringify({symbol:sym,alerts:cur.alerts})});
   const j=await r.json().catch(()=>({error:'respuesta no válida'}));
   if(!r.ok||j.error){toast('Error: '+(j.error||r.status),5000);return}
   sessionStorage.toast='Alertas de '+sym+' guardadas y subidas a GitHub';location.reload()}
  finally{btn.disabled=false;btn.textContent='Guardar'}}
+/* ---- company search (autocomplete) ---- */
+let acT=null, acItems=[], acSel=-1;
+function acInput(){const q=document.getElementById('dTicker').value.trim();cur.sym='';document.getElementById('dPicked').style.display='none';
+ document.getElementById('dQuickBox').style.display='none';document.getElementById('dPriceBox').style.display='none';
+ clearTimeout(acT);if(q.length<2){acShow([]);return}
+ acT=setTimeout(async()=>{try{const j=await (await fetch('/api/search?q='+encodeURIComponent(q),{headers:H})).json();
+  if(document.getElementById('dTicker').value.trim()===q)acShow(j.results||[])}catch(e){}},250)}
+function acShow(items,quiet){acItems=items;acSel=-1;const el=document.getElementById('aclist');el.innerHTML='';
+ items.forEach((x,i)=>{const d=document.createElement('div');d.className='aci';
+  d.innerHTML='<b></b><span></span><span class="sub"></span>';d.children[0].textContent=x.symbol;d.children[1].textContent=x.name;
+  d.children[2].textContent=[x.exchange,x.type].filter(Boolean).join(' · ');d.onmousedown=e=>{e.preventDefault();acPick(i)};el.appendChild(d)});
+ if(!quiet&&!items.length&&document.getElementById('dTicker').value.trim().length>=2)el.innerHTML='<div class="aci sub">Sin resultados</div>';
+ el.classList.toggle('show',el.children.length>0)}
+function acKey(e){const n=acItems.length;if(e.key==='ArrowDown'&&n){acSel=(acSel+1)%n}else if(e.key==='ArrowUp'&&n){acSel=(acSel-1+n)%n}
+ else if(e.key==='Enter'){e.preventDefault();if(n)acPick(acSel<0?0:acSel);return}else if(e.key==='Escape'&&n){e.preventDefault();acShow([]);return}else return;
+ e.preventDefault();[...document.getElementById('aclist').children].forEach((d,i)=>d.classList.toggle('sel',i===acSel))}
+async function acPick(i){const x=acItems[i];acShow([],true);clearTimeout(acT);const tr=document.querySelector('#t tbody tr[data-sym="'+x.symbol+'"]');
+ if(tr){dlg.close();openDlg(tr.querySelector('.btn-ic'));toast(x.symbol+' ya está en tu lista');return}
+ cur.sym=x.symbol;document.getElementById('dTicker').value=x.name;const pk=document.getElementById('dPicked');pk.style.display='flex';
+ pk.innerHTML='<b></b><span class="sub"></span><span class="sub" style="margin-left:auto">cargando precio…</span>';
+ pk.children[0].textContent=x.symbol;pk.children[1].textContent=x.exchange;document.getElementById('dIn').focus();
+ try{const j=await getInfo(x.symbol);if(cur.sym!==x.symbol)return;cur.price=j.price;
+  pk.children[2].innerHTML='<a href="#" onclick="event.preventDefault();openInfo(\''+x.symbol+'\')">ver historial</a>';
+  document.getElementById('dPriceBox').style.display='';document.getElementById('dPrice').textContent=fmt(j.price);
+  quick(j.suggested);render()}catch(e){pk.children[2].textContent='sin precio'}}
+function quick(sug){const q=document.getElementById('dQuick');q.innerHTML='';
+ [['aceptable','Aceptable'],['muy_bueno','Muy bueno'],['excelente','Excelente']].forEach(([k,l])=>{
+  const bt=document.createElement('button');bt.innerHTML='<span class="sub">'+l+'</span><b>'+fmt(sug[k])+'</b>';bt.onclick=()=>addPrice(sug[k]);q.appendChild(bt)});
+ document.getElementById('dQuickBox').style.display=''}
+
+/* ---- company info dialog ---- */
+const info=document.getElementById('info'), infoCache={};
+async function getInfo(sym){if(infoCache[sym])return infoCache[sym];
+ const r=await fetch('/api/info?sym='+encodeURIComponent(sym),{headers:H});const j=await r.json();if(!r.ok)throw new Error(j.error);return infoCache[sym]=j}
+const pc=v=>v==null?'–':(v>0?'+':'')+v.toLocaleString('es-ES',{maximumFractionDigits:1})+'%';
+const cls=v=>v==null?'':v>0?'up':v<0?'down':'';
+function drawChart(pts,el){const W=700,Hh=190,P=28;const ys=pts.map(p=>p[1]),mn=Math.min(...ys),mx=Math.max(...ys);
+ const x=i=>P+(W-P*2)*i/(pts.length-1),y=v=>12+(Hh-34)*(1-(v-mn)/((mx-mn)||1));
+ const line=pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p[1]).toFixed(1)).join(' ');
+ const up=ys[ys.length-1]>=ys[0],col=up?'var(--up)':'var(--down)';
+ const d=t=>new Date(t*1000).toLocaleDateString('es-ES',{month:'short',year:'2-digit'});
+ el.innerHTML='<svg class="chart" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'+
+  '<stop offset="0" stop-color="'+col+'" stop-opacity=".25"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>'+
+  '<path d="'+line+' L'+x(pts.length-1)+' '+(Hh-22)+' L'+P+' '+(Hh-22)+' Z" fill="url(#g)"/>'+
+  '<path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="2" vector-effect="non-scaling-stroke"/>'+
+  '<text x="'+P+'" y="'+(Hh-6)+'">'+d(pts[0][0])+'</text><text x="'+(W-P)+'" y="'+(Hh-6)+'" text-anchor="end">'+d(pts[pts.length-1][0])+'</text>'+
+  '<text x="'+(W-P)+'" y="10" text-anchor="end">máx '+fmt(mx)+'</text><text x="'+(W-P)+'" y="'+(Hh-26)+'" text-anchor="end">mín '+fmt(mn)+'</text></svg>'}
+async function openInfo(sym){document.getElementById('iName').textContent=sym;document.getElementById('iSym').textContent='';
+ const b=document.getElementById('iBadge');b.textContent='';b.className='badge';
+ document.getElementById('iBody').innerHTML='<div class="loading">Cargando historial…</div>';
+ if(!document.body.classList.contains('live')){document.getElementById('iBody').innerHTML='<div class="loading">Abre el dashboard con <code>python scripts/server.py</code> para ver el historial.</div>';info.showModal();return}
+ info.showModal();
+ try{const j=await getInfo(sym);
+  document.getElementById('iName').textContent=j.name;
+  document.getElementById('iSym').textContent=sym+' · '+fmt(j.price)+' '+(j.currency||'');
+  const [v,g,bd]=j.verdict;b.className='badge '+v;
+  b.textContent={good:'Buena pinta para comprar en caída',bad:'Señales en contra',mixed:'Señales mixtas'}[v]+' · '+g+' a favor, '+bd+' en contra';
+  const R=Object.entries(j.returns).map(([k,v])=>'<div><span class="sub">'+k+'</span><b class="'+cls(v)+'">'+pc(v)+'</b></div>').join('');
+  const S=[['Máx. 52 sem.',fmt(j.high_52w),pc(j.from_high_52w)+' desde ahí'],['Mín. 52 sem.',fmt(j.low_52w),''],
+   ['Máx. caída 5 años',pc(j.max_drawdown_5y),'peor racha'],['Media anual 5 años',pc(j.cagr_5y),j.years+' años de datos'],
+   ['Volatilidad',j.volatility.toFixed(0)+'%','anual'],['RSI 14',j.rsi==null?'–':j.rsi.toFixed(0),'<30 sobreventa · >70 sobrecompra'],
+   ['Media 50 días',fmt(j.sma50),pc((j.price/j.sma50-1)*100)+' el precio'],['Media 200 días',fmt(j.sma200),pc((j.price/j.sma200-1)*100)+' el precio']]
+   .map(([a,b,c])=>'<div><span class="sub">'+a+'</span><b>'+b+'</b><span class="sub">'+c+'</span></div>').join('');
+  const G=j.signals.map(([k,t])=>'<li class="'+k+'"><span class="i">'+({good:'✓',bad:'✗',info:'•'}[k])+'</span><span></span></li>').join('');
+  document.getElementById('iBody').innerHTML='<div class="seg"><button class="on" data-r="1y">1 año</button><button data-r="5y">5 años</button></div>'+
+   '<div class="lbl" style="margin-top:4px">Evolución del precio</div><div id="iChart"></div>'+
+   '<div class="lbl">Rentabilidad</div><div class="rets">'+R+'</div>'+
+   '<div class="lbl">Cómo está ahora</div><div class="stats">'+S+'</div>'+
+   '<div class="lbl">¿Es buen momento para comprar en caída?</div><ul class="sigs">'+G+'</ul>';
+  document.querySelectorAll('#iBody .sigs li span:last-child').forEach((el,i)=>el.textContent=j.signals[i][1]);
+  const ch=document.getElementById('iChart');drawChart(j.chart_1y,ch);
+  document.querySelectorAll('#iBody .seg button').forEach(bt=>bt.onclick=()=>{document.querySelectorAll('#iBody .seg button').forEach(x=>x.classList.remove('on'));
+   bt.classList.add('on');drawChart(bt.dataset.r==='1y'?j.chart_1y:j.chart_5y,ch)});
+  const tr=document.querySelector('#t tbody tr[data-sym="'+sym+'"]');const f=document.getElementById('iFollow');
+  f.textContent=tr?'Gestionar alertas':'+ Seguir y crear alerta';
+  f.onclick=()=>{info.close();if(tr)openDlg(tr.querySelector('.btn-ic'));else{openNew('');cur.sym=sym;acItems=[{symbol:sym,name:j.name,exchange:''}];acPick(0)}}
+ }catch(e){document.getElementById('iBody').innerHTML='<div class="loading">No se pudo cargar: '+(e.message||e)+'</div>'}}
+
 if(sessionStorage.toast){toast(sessionStorage.toast,3500);sessionStorage.removeItem('toast')}
 </script></body></html>

@@ -101,7 +101,8 @@ def company_rows(companies, levels):
                                           "⚠</span>" % lv["days"])
         rows.append(
             "<tr data-alert='%s' data-sym='%s' data-name='%s' data-price='%s' data-alerts='%s' data-sug='%s'>"
-            "<td><div class='co'>%s%s</div><div class='sub'>%s</div></td>"
+            "<td><div class='co link' onclick='openInfo(this.closest(\"tr\").dataset.sym)' "
+            "title='Ver historial y situación'>%s%s</div><div class='sub'>%s</div></td>"
             "<td class='num' data-v='%s'><b>%s</b></td>%s%s%s"
             "<td class='num' data-v='%s'>%.1f%%</td><td data-v='%s'>%s</td>%s"
             "<td data-v='%s'><div class='alerts'>%s<button class='btn-ic live-only' onclick='openDlg(this)' "
@@ -150,9 +151,10 @@ def sugg_block(hits, known):
     out = []
     for h in hits:
         tags = "".join("<span class='tag'>%s</span>" % esc(SETUP_ES.get(k, k)) for k in h.get("setups", []))
-        out.append("<div class='sg'><div><div class='co'>%s</div><div class='sub'>%s</div></div>"
+        out.append("<div class='sg' onclick='openInfo(\"%s\")' title='Ver historial y situación'>" % esc(h["symbol"]) +
+                   "<div><div class='co'>%s</div><div class='sub'>%s</div></div>"
                    "<div class='tags'>%s</div><div class='num'><b>%s</b><div class='sub'>RSI %s</div></div>"
-                   "<button class='btn small live-only' onclick='openNew(\"%s\")'>+ Seguir</button></div>" % (
+                   "<button class='btn small live-only' onclick='event.stopPropagation();openNew(\"%s\")'>+ Seguir</button></div>" % (
                        esc(h["symbol"]), esc(h.get("name") or ""), tags, money(h.get("price")),
                        esc(h.get("rsi", "-")), esc(h["symbol"])))
     return "".join(out)
