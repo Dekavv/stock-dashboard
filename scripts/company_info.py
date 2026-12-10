@@ -142,6 +142,8 @@ def info(sym):
     _, w = chart(sym, "5y", "1wk")
     dc, wc = [c for _, c in d], [c for _, c in w]
     price = meta.get("regularMarketPrice") or dc[-1]
+    same = abs(dc[-1] - price) <= abs(price) * 1e-4
+    prev = (dc[-2] if len(dc) > 1 else None) if same else dc[-1]
     daily = [math.log(b / a) for a, b in zip(dc[:-1], dc[1:]) if a > 0 and b > 0]
     mean = sum(daily) / len(daily) if daily else 0
     vol = math.sqrt(sum((x - mean) ** 2 for x in daily) / max(len(daily) - 1, 1)) * math.sqrt(252) * 100
@@ -149,7 +151,8 @@ def info(sym):
     cagr = ((wc[-1] / wc[0]) ** (1 / years) - 1) * 100 if years >= 1 and wc[0] > 0 else None
     i = {
         "symbol": sym, "name": meta.get("longName") or meta.get("shortName") or sym,
-        "currency": meta.get("currency"), "price": price,
+        "currency": meta.get("currency"), "price": price, "exchange": meta.get("fullExchangeName") or meta.get("exchangeName"),
+        "prev_close": prev,
         "returns": {"1 mes": ret(dc, 21), "3 meses": ret(dc, 63), "6 meses": ret(dc, 126), "1 año": ret(dc, 251),
                     "3 años": ret(wc, 156), "5 años": ret(wc, 259)},
         "cagr_5y": cagr, "years": round(years, 1),

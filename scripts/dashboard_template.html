@@ -63,6 +63,11 @@ dialog::backdrop{background:#0008;backdrop-filter:blur(2px)}
 .aci:hover,.aci.sel{background:var(--card2)} .aci b{min-width:70px} .aci .sub{margin-left:auto;white-space:nowrap}
 .picked{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--card2)}
 #info{width:min(760px,96vw)} #info .db{max-height:72vh;overflow-y:auto}
+.ihead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:8px}
+.tkbig{font-size:13px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:7px;background:var(--acc2);color:var(--acc);align-self:center}
+.ex{font-size:12px;color:var(--mut);align-self:center}
+.pbig{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-left:auto} .pbig small{font-size:13px;color:var(--mut);font-weight:500}
+.dchg{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums} .dchg small{color:var(--mut);font-weight:400}
 .badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;margin-left:8px;vertical-align:middle}
 .badge.good{background:#12804a22;color:var(--up)} .badge.bad{background:#c8323c22;color:var(--down)} .badge.mixed{background:#f59e0b22;color:var(--warn)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;float:right}
@@ -156,7 +161,7 @@ Muy bueno: el 15% (y como mucho un 5% por debajo de la media de 200 días). Exce
 <dialog id="info">
  <div class="dh"><button class="x" onclick="info.close()" aria-label="Cerrar">×</button>
   <div class="co" style="font-size:17px"><span id="iName"></span><span id="iBadge" class="badge"></span></div>
-  <div class="sub" id="iSym"></div></div>
+  <div id="iSym" class="ihead"></div></div>
  <div class="db" id="iBody"></div>
  <div class="df"><span class="sub" style="align-self:center">Resumen del precio y la valoración; no es asesoramiento financiero.</span><span style="flex:1"></span>
   <button class="btn" onclick="info.close()">Cerrar</button><button class="btn pri" id="iFollow">Crear alerta</button></div>
@@ -307,7 +312,11 @@ async function openInfo(sym){document.getElementById('iName').textContent=sym;do
  info.showModal();
  try{const j=await getInfo(sym);
   document.getElementById('iName').textContent=j.name;
-  document.getElementById('iSym').textContent=sym+' · '+fmt(j.price)+' '+(j.currency||'');
+  const dch=j.prev_close?j.price-j.prev_close:null,dpc=j.prev_close?(j.price/j.prev_close-1)*100:null;
+  document.getElementById('iSym').innerHTML='<span class="tkbig"></span><span class="ex"></span>'+
+   '<span class="pbig">'+fmt(j.price)+'<small> '+(j.currency||'')+'</small></span>'+
+   (dch==null?'':'<span class="dchg '+cls(dch)+'">'+(dch>0?'▲ +':dch<0?'▼ ':'')+fmt(Math.abs(dch))+' ('+pc(dpc)+')<small> hoy</small></span>');
+  document.querySelector('#iSym .tkbig').textContent=sym;document.querySelector('#iSym .ex').textContent=j.exchange||'';
   const [v,g,bd]=j.verdict;b.className='badge '+v;
   b.textContent={good:'Buena pinta para comprar en caída',bad:'Señales en contra',mixed:'Señales mixtas'}[v]+' · '+g+' a favor, '+bd+' en contra';
   const R=Object.entries(j.returns).map(([k,v])=>'<div class="rc" data-r="'+(RET2R[k]||'')+'" title="Ver en el gráfico"><span class="sub">'+k+'</span><b class="'+cls(v)+'">'+pc(v)+'</b></div>').join('');
