@@ -12,6 +12,8 @@ import subprocess
 import sys
 import webbrowser
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.join(".claude", "skills")
 OUT = "dashboard.html"
@@ -139,11 +141,11 @@ def news_filters(items):
 
 
 def sugg_block(hits, known):
-    hits = [h for h in hits if h.get("symbol") not in known][:12]
+    hits = [h for h in hits if h.get("symbol") not in known]
     if not hits:
         return ("<div class='empty'><div class='big'>💡</div><b>Todavía no hay sugerencias</b>"
                 "<p>Cada día laborable, antes de la apertura, se revisan unas 5.900 acciones de EE. UU. y te llegan por "
-                "Telegram las que forman un patrón interesante.</p><p class='sub'>Para verlas aquí: "
+                "Telegram las 6 más relevantes.</p><p class='sub'>Para verlas aquí: "
                 "<code>python .claude/skills/trader-scanner/scan.py daily --out trader/suggestions.json</code></p></div>")
     out = []
     for h in hits:
@@ -188,13 +190,8 @@ def main():
                 json.dump(news, fh)
     items = sorted(news.get("items", []), key=lambda i: i.get("time") or "", reverse=True)[:60]
     known = {c.get("yahoo") for c in companies}
-    sugg = load("trader/suggestions.json", {}).get("hits", [])
-    try:  # the scanner's symbol list carries the company names
-        names = dict(l.rstrip("\n").split("|", 1) for l in open("trader/universe.txt", encoding="utf-8") if "|" in l)
-        for h in sugg:
-            h.setdefault("name", names.get(h.get("symbol"), ""))
-    except OSError:
-        pass
+    import rank_suggestions
+    sugg = rank_suggestions.top(load("trader/suggestions.json", {}).get("hits", []), known)
 
     counts = {k: 0 for k in ("on", "part", "hit", "none")}
     for c in companies:

@@ -36,14 +36,15 @@ jobs:
         run: |
           python .claude/skills/trader-scanner/scan.py universe > /dev/null 2>&1 || true
           python .claude/skills/trader-scanner/scan.py daily --min-price 10 --min-volume 2000000 \
-            --out trader/suggestions.json --show 15 --quiet > scan.txt 2>&1 || true
+            --out trader/suggestions.json --quiet > /dev/null 2>&1 || true
+          python scripts/rank_suggestions.py --top 6 --text > scan.txt
           cat scan.txt
       - name: Send to Telegram
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          { echo "📰 NEWS"; cat news.txt; echo; echo "💡 SUGGESTIONS (chart setups, not advice)"; cat scan.txt; } \
+          { echo "📰 NOTICIAS"; cat news.txt; echo; echo "💡 SUGERENCIAS (patrones de gráfico, no es consejo)"; cat scan.txt; } \
             | python scripts/notify.py --title "Daily digest"
       - name: Save news state
         if: always()
